@@ -432,10 +432,9 @@ function normalizeMarketIndex(
 function defaultState() {
 
   return {
+    // Persist the watcher day in India time, not UTC.
     day:
-      new Date()
-        .toISOString()
-        .slice(0, 10),
+      currentIstDay(),
 
     watcherCredits: 0,
 
@@ -816,12 +815,35 @@ watcherState.marketIndex =
 
 function resetDailyBudgetIfNeeded() {
   const today = currentIstDay();
-  if (watcherState.day !== today) {
+  const dayChanged = watcherState.day !== today;
+  const staleProviderPause =
+    watcherState.providerQuotaExhaustedDay &&
+    watcherState.providerQuotaExhaustedDay !== today;
+  const staleProviderAlert =
+    watcherState.providerQuotaAlertDay &&
+    watcherState.providerQuotaAlertDay !== today;
+
+  if (dayChanged) {
     watcherState.day = today;
     watcherState.watcherCredits = 0;
+  }
+
+  // Expire provider pause/alert independently of the app-budget date.
+  // This also repairs older state files whose day and quota flags drifted.
+  if (staleProviderPause) {
     watcherState.providerQuotaExhaustedDay = null;
+    console.log("[Telegram Watcher] Previous-day provider quota pause cleared (Asia/Kolkata).");
+  }
+
+  if (staleProviderAlert) {
     watcherState.providerQuotaAlertDay = null;
+  }
+
+  if (dayChanged || staleProviderPause || staleProviderAlert) {
     saveState();
+  }
+
+  if (dayChanged) {
     console.log(`[Scanner] Daily ${DAILY_CREDIT_BUDGET}-credit budget reset (Asia/Kolkata): ${today}`);
   }
 }
@@ -1311,6 +1333,26 @@ async function maybeNotifyProviderQuotaExhausted() {
 }
 
 
+function isTwelveDataDailyQuotaError(error) {
+  const message = String(error?.message || error || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+
+  if (!message) return false;
+
+  // Match explicit day-level exhaustion messages only. Generic rate limits,
+  // temporary restrictions, invalid keys, and monthly limits are not a
+  // full-day account quota exhaustion.
+  return (
+    /run out of api credits for the day/.test(message) ||
+    /api credits? for (?:the )?day (?:have been )?(?:exhausted|used up|reached)/.test(message) ||
+    /daily (?:api )?credits? (?:limit|quota) (?:has been )?(?:reached|exceeded|exhausted)/.test(message) ||
+    /(?:daily|day) (?:api )?quota (?:has been )?(?:reached|exceeded|exhausted)/.test(message)
+  );
+}
+
+
 function spendCredit() {
 
   resetDailyBudgetIfNeeded();
@@ -1407,7 +1449,7 @@ async function fetchFrame(
     const message = String(error?.message || error || "");
     if (
       usesWatcherCredit &&
-      /run out of api credits|current limit being|daily.*credit limit|credits for the day/i.test(message)
+      isTwelveDataDailyQuotaError(message)
     ) {
       watcherState.providerQuotaExhaustedDay = currentIstDay();
       saveState();
@@ -6101,5 +6143,6 @@ module.exports = {
   readStateFromPaths,
   writeStateAtomic,
   fetchWithTimeout,
-  getTelegramWatcherStatus
+  getTelegramWatcherStatus,
+  isTwelveDataDailyQuotaError
 };

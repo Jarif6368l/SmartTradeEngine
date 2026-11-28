@@ -16,10 +16,9 @@ test("provider quota exhaustion is persisted and blocks watcher budget availabil
     source,
     /watcherState\.providerQuotaExhaustedDay = currentIstDay\(\)/
   );
-  assert.match(
-    source,
-    /run out of api credits\|current limit being\|daily\.\*credit limit\|credits for the day/i
-  );
+  assert.match(source, /function isTwelveDataDailyQuotaError\(error\)/);
+  assert.match(source, /isTwelveDataDailyQuotaError\(message\)/);
+  assert.doesNotMatch(source, /current limit being/);
 });
 
 test("provider quota pause is cleared only by the next India calendar-day reset", () => {
