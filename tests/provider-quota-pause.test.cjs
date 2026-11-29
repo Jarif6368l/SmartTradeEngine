@@ -21,7 +21,7 @@ test("provider quota exhaustion is persisted and blocks watcher budget availabil
   assert.doesNotMatch(source, /current limit being/);
 });
 
-test("provider quota pause is cleared only by the next India calendar-day reset", () => {
+test("provider quota pause is cleared at the next UTC-day reset (05:30 IST)", () => {
   const resetStart = source.indexOf("function resetDailyBudgetIfNeeded()");
   const resetEnd = source.indexOf("\n\nfunction writeStateAtomic", resetStart);
   assert.notEqual(resetStart, -1);
