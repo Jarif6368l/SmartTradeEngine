@@ -1204,6 +1204,29 @@ function budgetAvailable() {
  *
  * Failure here must never crash or block the watcher.
  */
+function isTwelveDataWatcherOpen(now = new Date()) {
+  const parts = new Intl.DateTimeFormat(
+    "en-GB",
+    {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    }
+  ).formatToParts(now).reduce((acc, part) => {
+    if (part.type === "hour" || part.type === "minute") {
+      acc[part.type] = Number(part.value);
+    }
+    return acc;
+  }, {});
+
+  const minuteOfDay = (parts.hour * 60) + parts.minute;
+
+  // Daily scanning window: 07:00 inclusive to 00:00 exclusive (IST).
+  return minuteOfDay >= 7 * 60 && minuteOfDay < 24 * 60;
+}
+
+
 function currentIstDay() {
 
   try {
@@ -5116,6 +5139,12 @@ const recoveryCounts = (results) => {
   const runRecovery =
     async () => {
 
+      // Do not perform offline market-data recovery outside the configured scanning window.
+      if (!isTwelveDataWatcherOpen()) {
+        console.log("[Telegram Watcher] Offline recovery skipped — scanning window is 07:00 AM to 12:00 AM IST.");
+        return;
+      }
+
       /* Only run at most once per Node process boot + gap */
       if (recoveryInFlight) return;
       recoveryInFlight = true;
@@ -5480,30 +5509,6 @@ const recoveryCounts = (results) => {
 
         return result;
       }
-    };
-
-
-  const isTwelveDataWatcherOpen =
-    () => {
-
-      const hour =
-        Number(
-          new Intl.DateTimeFormat(
-            "en-GB",
-            {
-              timeZone: "Asia/Kolkata",
-              hour: "2-digit",
-              hourCycle: "h23"
-            }
-          )
-            .format(
-              new Date()
-            )
-        );
-
-      return (
-        hour >= 0 && hour < 24
-      );
     };
 
 
@@ -6150,5 +6155,6 @@ module.exports = {
   writeStateAtomic,
   fetchWithTimeout,
   getTelegramWatcherStatus,
+  isTwelveDataWatcherOpen,
   isTwelveDataDailyQuotaError
 };
