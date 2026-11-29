@@ -1326,7 +1326,7 @@ async function maybeNotifyProviderQuotaExhausted() {
       "⛔ TWELVE DATA ACCOUNT DAILY LIMIT REACHED",
       "",
       "Crypto/Forex watcher scanning has been paused for today.",
-      "It will automatically resume after the next India-time daily reset.",
+      "It will automatically resume after the next UTC daily reset (05:30 India time).",
       "",
       "The provider account limit is separate from the app's 700-credit watcher budget."
     ].join("\n"));
@@ -5528,8 +5528,8 @@ const recoveryCounts = (results) => {
         !budgetAvailable()
       ) {
 
-        if (watcherState.providerQuotaExhaustedDay === currentIstDay()) {
-          console.log("[Telegram Watcher] Provider daily quota exhausted — scanning paused until next Asia/Kolkata day.");
+        if (watcherState.providerQuotaExhaustedDay === currentUtcDay()) {
+          console.log("[Telegram Watcher] Provider daily quota exhausted — scanning paused until next UTC day (05:30 IST).");
         } else {
           console.log(
             `[Telegram Watcher] App watcher budget reached (${watcherState.watcherCredits}/${DAILY_CREDIT_BUDGET})`
