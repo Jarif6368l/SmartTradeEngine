@@ -815,13 +815,14 @@ watcherState.marketIndex =
 
 function resetDailyBudgetIfNeeded() {
   const today = currentIstDay();
+  const providerToday = currentUtcDay();
   const dayChanged = watcherState.day !== today;
   const staleProviderPause =
     watcherState.providerQuotaExhaustedDay &&
-    watcherState.providerQuotaExhaustedDay !== today;
+    watcherState.providerQuotaExhaustedDay !== providerToday;
   const staleProviderAlert =
     watcherState.providerQuotaAlertDay &&
-    watcherState.providerQuotaAlertDay !== today;
+    watcherState.providerQuotaAlertDay !== providerToday;
 
   if (dayChanged) {
     watcherState.day = today;
@@ -832,7 +833,7 @@ function resetDailyBudgetIfNeeded() {
   // This also repairs older state files whose day and quota flags drifted.
   if (staleProviderPause) {
     watcherState.providerQuotaExhaustedDay = null;
-    console.log("[Telegram Watcher] Previous-day provider quota pause cleared (Asia/Kolkata).");
+    console.log("[Telegram Watcher] Previous UTC-day provider quota pause cleared (05:30 IST).");
   }
 
   if (staleProviderAlert) {
@@ -1177,13 +1178,18 @@ function normalizeCandles(raw) {
 }
 
 
+function currentUtcDay() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+
 function budgetAvailable() {
 
   resetDailyBudgetIfNeeded();
 
   return (
     watcherState.watcherCredits < DAILY_CREDIT_BUDGET &&
-    watcherState.providerQuotaExhaustedDay !== currentIstDay()
+    watcherState.providerQuotaExhaustedDay !== currentUtcDay()
   );
 }
 
@@ -1313,7 +1319,7 @@ async function maybeNotifyBudgetExhausted() {
 
 async function maybeNotifyProviderQuotaExhausted() {
   try {
-    const today = currentIstDay();
+    const today = currentUtcDay();
     if (watcherState.providerQuotaAlertDay === today) return;
 
     await sendTelegram([
@@ -1451,9 +1457,9 @@ async function fetchFrame(
       usesWatcherCredit &&
       isTwelveDataDailyQuotaError(message)
     ) {
-      watcherState.providerQuotaExhaustedDay = currentIstDay();
+      watcherState.providerQuotaExhaustedDay = currentUtcDay();
       saveState();
-      console.error("[Telegram Watcher] Twelve Data provider daily quota exhausted — pausing all watcher scans until the next Asia/Kolkata day.");
+      console.error("[Telegram Watcher] Twelve Data provider daily quota exhausted — pausing all watcher scans until the next UTC day (05:30 IST).");
       void maybeNotifyProviderQuotaExhausted();
     }
     throw error;
