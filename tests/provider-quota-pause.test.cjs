@@ -29,10 +29,10 @@ test("provider quota pause is cleared at the next UTC-day reset (05:30 IST)", ()
   const reset = source.slice(resetStart, resetEnd);
   assert.match(reset, /watcherState\.providerQuotaExhaustedDay = null/);
   assert.match(reset, /watcherState\.providerQuotaAlertDay = null/);
-  assert.match(reset, /currentIstDay\(\)/);
+  assert.match(reset, /currentUtcDay\(\)/);
 });
 
 test("scheduler distinguishes provider quota exhaustion from the app's 700-credit cap", () => {
-  assert.match(source, /Provider daily quota exhausted — scanning paused until next Asia\/Kolkata day/);
+  assert.match(source, /Provider daily quota exhausted — scanning paused until next UTC day/);
   assert.match(source, /App watcher budget reached/);
 });
