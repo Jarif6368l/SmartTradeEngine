@@ -4012,6 +4012,7 @@ async function scanMarket(
     );
 
   const candidates = [];
+  const modeDiagnostics = [];
 
   for (const mode of ["scalping", "intraday", "swing"]) {
 
@@ -4021,11 +4022,21 @@ async function scanMarket(
         mode
       );
 
-    if (
-      isTradeCandidate(
-        analysis
-      )
-    ) {
+    const candidateEligible = isTradeCandidate(analysis);
+    const styleReason = String(analysis?.style?.reason || analysis?.style?.plan?.reason || "No style reason")
+      .replace(/[\\r\\n]+/g, " ")
+      .slice(0, 110);
+    const riskReason = String(analysis?.risk?.reason || "No risk reason")
+      .replace(/[\\r\\n]+/g, " ")
+      .slice(0, 90);
+
+    modeDiagnostics.push(
+      candidateEligible
+        ? `${mode}=CANDIDATE(q${analysis?.risk?.setupQuality ?? 0})`
+        : `${mode}=${analysis?.style?.decision || analysis?.style?.plan?.status || "WAIT"}/${analysis?.risk?.decision || "WAIT"}(q${analysis?.risk?.setupQuality ?? 0}; ${styleReason}; ${riskReason})`
+    );
+
+    if (candidateEligible) {
 
       candidates.push({
         mode,
@@ -4052,6 +4063,10 @@ async function scanMarket(
     }
   }
 
+
+  console.log(
+    `[Telegram Watcher] ${market.symbol} mode evaluation • ${modeDiagnostics.join(" | ")}`
+  );
 
   const pairKey =
     market.symbol;
