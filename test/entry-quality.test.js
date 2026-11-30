@@ -27,7 +27,7 @@ test("entry location blocks longs in Premium and shorts in Discount", () => {
   assert.equal(allows("BULLISH", "DISCOUNT"), true);
   assert.equal(allows("BEARISH", "PREMIUM"), true);
   assert.equal(allows("BULLISH", "EQUILIBRIUM"), true);
-  assert.equal(allows("BEARISH", "UNKNOWN"), true);
+  assert.equal(allows("BEARISH", "UNKNOWN"), false);
 });
 
 test("missing liquidity sweep lowers setup quality and records a warning", () => {
