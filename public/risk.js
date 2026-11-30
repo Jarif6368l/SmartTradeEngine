@@ -858,6 +858,7 @@ class RiskEngine {
   ) {
 
     let score = 0;
+    const qualityWarnings = [];
 
     const bullish =
       r.directionalContext
@@ -998,7 +999,28 @@ class RiskEngine {
     ) {
 
       score -= 10;
+      qualityWarnings.push("High volatility");
     }
+
+    const location = smc.premiumDiscount || "UNKNOWN";
+    if (
+      (bullish && location === "PREMIUM") ||
+      (bearish && location === "DISCOUNT")
+    ) {
+      score -= 15;
+      qualityWarnings.push(
+        bullish
+          ? "Bullish entry is in Premium"
+          : "Bearish entry is in Discount"
+      );
+    }
+
+    if (smc.liquiditySweep === "NO CONFIRMED SWEEP") {
+      score -= 12;
+      qualityWarnings.push("No confirmed liquidity sweep");
+    }
+
+    r.qualityWarnings = qualityWarnings;
 
     score =
       Math.max(
