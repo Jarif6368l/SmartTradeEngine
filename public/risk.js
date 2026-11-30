@@ -1141,6 +1141,21 @@ class RiskEngine {
       return;
     }
 
+    // A nearby structural obstacle can legitimately prevent a 1.5R
+    // first target. Keep the setup rejected, but report the actual reason
+    // instead of mislabeling the planned obstacle as malformed targets.
+    if (
+      r.targetLogic === "Nearest resistance caps upside before 1.5R" ||
+      r.targetLogic === "Nearest support caps downside before 1.5R"
+    ) {
+      r.decision = "SKIP";
+      r.entryStatus = "NO ENTRY — SKIP SETUP";
+      r.reason = r.targetLogic === "Nearest resistance caps upside before 1.5R"
+        ? "Nearest resistance is inside the minimum 1.5R target; setup rejected"
+        : "Nearest support is inside the minimum 1.5R target; setup rejected";
+      return;
+    }
+
     // Fail closed when either target is missing, invalid, or
     // does not extend in the correct direction beyond T1.
     const validTargets =
