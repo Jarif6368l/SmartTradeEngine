@@ -228,6 +228,12 @@ class ModeAnalysisEngine {
   entryLocationAllows(r) {
     const location = r.executionFrame?.smc?.premiumDiscount || "UNKNOWN";
 
+    if (!["PREMIUM", "DISCOUNT", "EQUILIBRIUM"].includes(location)) {
+      r.reason = "Entry blocked: Premium/Discount range could not be validated";
+      r.nextCondition = "Wait until a valid dealing range is available.";
+      return false;
+    }
+
     if (r.bias === "BULLISH" && location === "PREMIUM") {
       r.reason = "Entry blocked: bullish setup is in the Premium zone";
       r.nextCondition = "Wait for price to return to Discount or Equilibrium before considering a long.";
