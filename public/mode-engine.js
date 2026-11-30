@@ -224,6 +224,25 @@ class ModeAnalysisEngine {
       );
   }
 
+  
+  entryLocationAllows(r) {
+    const location = r.executionFrame?.smc?.premiumDiscount || "UNKNOWN";
+
+    if (r.bias === "BULLISH" && location === "PREMIUM") {
+      r.reason = "Entry blocked: bullish setup is in the Premium zone";
+      r.nextCondition = "Wait for price to return to Discount or Equilibrium before considering a long.";
+      return false;
+    }
+
+    if (r.bias === "BEARISH" && location === "DISCOUNT") {
+      r.reason = "Entry blocked: bearish setup is in the Discount zone";
+      r.nextCondition = "Wait for price to return to Premium or Equilibrium before considering a short.";
+      return false;
+    }
+
+    return true;
+  }
+
 
   analyzeScalping(r) {
 
@@ -252,6 +271,9 @@ class ModeAnalysisEngine {
     r.bias =
       h1.trend;
 
+    if (!this.entryLocationAllows(r)) {
+      return;
+    }
 
     /*
      * Show the nearest execution failure first.
@@ -362,26 +384,18 @@ class ModeAnalysisEngine {
     r.bias =
       h4.trend;
 
-    // === RELAXED FILTERS (Injected by AI) ===
-    if (r.daily.structure.trend !== r.bias && r.daily.structure.trend !== "SIDEWAYS / MIXED") {
-       r.reason = "FILTER: Daily trend is opposing the trade direction";
-       r.nextCondition = "Wait for Daily structure to change.";
-       return;
+    if (
+      r.daily.structure.trend !== r.bias &&
+      r.daily.structure.trend !== "SIDEWAYS / MIXED"
+    ) {
+      r.reason = "Daily structure opposes the intraday direction";
+      r.nextCondition = "Wait for Daily structure to stop opposing the 4H bias.";
+      return;
     }
 
-    const smc = r.executionFrame.smc || {};
-    // Allow Premium buy if it's a very strong setup
-    if (r.bias === "BULLISH" && smc.premiumDiscount === "PREMIUM" && smc.confluenceGrade !== "STRONG") {
-       r.reason = "FILTER: Buying in Premium zone without strong confluence";
-       r.nextCondition = "Wait for Discount pullback or stronger setup.";
-       return;
+    if (!this.entryLocationAllows(r)) {
+      return;
     }
-    if (r.bias === "BEARISH" && smc.premiumDiscount === "DISCOUNT" && smc.confluenceGrade !== "STRONG") {
-       r.reason = "FILTER: Selling in Discount zone without strong confluence";
-       r.nextCondition = "Wait for Premium pullback or stronger setup.";
-       return;
-    }
-    // ====================================
 
 
     if (
@@ -478,26 +492,9 @@ class ModeAnalysisEngine {
     r.bias =
       d1.trend;
 
-    // === RELAXED FILTERS (Injected by AI) ===
-    if (r.daily.structure.trend !== r.bias && r.daily.structure.trend !== "SIDEWAYS / MIXED") {
-       r.reason = "FILTER: Daily trend is opposing the trade direction";
-       r.nextCondition = "Wait for Daily structure to change.";
-       return;
+    if (!this.entryLocationAllows(r)) {
+      return;
     }
-
-    const smc = r.executionFrame.smc || {};
-    // Allow Premium buy if it's a very strong setup
-    if (r.bias === "BULLISH" && smc.premiumDiscount === "PREMIUM" && smc.confluenceGrade !== "STRONG") {
-       r.reason = "FILTER: Buying in Premium zone without strong confluence";
-       r.nextCondition = "Wait for Discount pullback or stronger setup.";
-       return;
-    }
-    if (r.bias === "BEARISH" && smc.premiumDiscount === "DISCOUNT" && smc.confluenceGrade !== "STRONG") {
-       r.reason = "FILTER: Selling in Discount zone without strong confluence";
-       r.nextCondition = "Wait for Premium pullback or stronger setup.";
-       return;
-    }
-    // ====================================
 
 
     if (
