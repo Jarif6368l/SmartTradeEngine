@@ -4026,9 +4026,12 @@ async function scanMarket(
     const styleReason = String(analysis?.style?.reason || analysis?.style?.plan?.reason || "No style reason")
       .replace(/[\\r\\n]+/g, " ")
       .slice(0, 110);
-    const riskReason = String(analysis?.risk?.reason || "No risk reason")
+    const warningText = Array.isArray(analysis?.risk?.qualityWarnings) && analysis.risk.qualityWarnings.length
+      ? ` • warnings: ${analysis.risk.qualityWarnings.join(", ")}`
+      : "";
+    const riskReason = (String(analysis?.risk?.reason || "No risk reason") + warningText)
       .replace(/[\\r\\n]+/g, " ")
-      .slice(0, 90);
+      .slice(0, 120);
 
     modeDiagnostics.push(
       candidateEligible
