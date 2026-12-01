@@ -1,8 +1,16 @@
 class ModeAnalysisEngine {
 
-  getProfile(mode) {
+  getProfile(mode = "unified") {
 
     const profiles = {
+
+      unified: {
+        key: "unified",
+        label: "Unified Crypto/Forex",
+        execution: "15m",
+        context: "1H",
+        higher: "4H"
+      },
 
       scalping: {
         key: "scalping",
@@ -31,7 +39,7 @@ class ModeAnalysisEngine {
 
     return (
       profiles[mode] ||
-      profiles.intraday
+      profiles.unified
     );
   }
 
@@ -69,7 +77,7 @@ class ModeAnalysisEngine {
 
   analyze(
     frames,
-    mode
+    mode = "unified"
   ) {
 
     const profile =
@@ -131,6 +139,12 @@ class ModeAnalysisEngine {
     ) {
 
       this.analyzeScalping(
+        result
+      );
+
+    } else if (mode === "unified") {
+
+      this.analyzeUnified(
         result
       );
 
@@ -360,6 +374,19 @@ class ModeAnalysisEngine {
 
     r.nextCondition =
       "Use the marked execution levels and maintain strict risk control.";
+  }
+
+
+  analyzeUnified(r) {
+
+    // Unified strategy: 4H direction, 1H structure confirmation,
+    // and 15m execution. Keep the existing intraday safety gates.
+    this.analyzeIntraday(r);
+
+    if (r.decision === "TRADE-CANDIDATE") {
+      r.reason =
+        "Unified strategy: 4H direction, 1H structure and 15m execution are aligned";
+    }
   }
 
 
