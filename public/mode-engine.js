@@ -379,14 +379,45 @@ class ModeAnalysisEngine {
 
   analyzeUnified(r) {
 
-    // Unified strategy: 4H direction, 1H structure confirmation,
-    // and 15m execution. Keep the existing intraday safety gates.
-    this.analyzeIntraday(r);
+    // Unified is deliberately independent of legacy Intraday/Swing routing.
+    // 4H sets direction, 1H confirms structure, and 15m is the execution frame.
+    // Daily is displayed as context only; it cannot override the 4H bias.
+    r.executionFrame = r.m15;
 
-    if (r.decision === "TRADE-CANDIDATE") {
-      r.reason =
-        "Unified strategy: 4H direction, 1H structure and 15m execution are aligned";
+    const h4 = r.h4.structure;
+    if (h4.trend !== "BULLISH" && h4.trend !== "BEARISH") {
+      r.reason = "4H bias is not directional";
+      r.nextCondition = "Wait for 4H structure to establish a clear direction.";
+      return;
     }
+
+    r.bias = h4.trend;
+
+    if (!this.sameDirection(r.h1.structure, r.bias)) {
+      r.reason = "1H structure is not aligned with 4H bias";
+      r.nextCondition = `Wait for 1H ${r.bias.toLowerCase()} structure confirmation.`;
+      return;
+    }
+
+    if (!this.entryLocationAllows(r)) {
+      return;
+    }
+
+    if (!this.sameDirection(r.m15.structure, r.bias)) {
+      r.reason = "15m execution structure is not aligned";
+      r.nextCondition = `Wait for 15m ${r.bias.toLowerCase()} execution structure.`;
+      return;
+    }
+
+    if (!this.momentumConfirms(r.m15.priceAction, r.bias)) {
+      r.reason = "15m momentum is not confirming";
+      r.nextCondition = `Wait for 15m momentum to confirm ${r.bias.toLowerCase()} continuation.`;
+      return;
+    }
+
+    r.decision = "TRADE-CANDIDATE";
+    r.reason = "Unified strategy: 4H direction, 1H structure and 15m execution are aligned";
+    r.nextCondition = "Use the marked execution levels and maintain risk control.";
   }
 
 
