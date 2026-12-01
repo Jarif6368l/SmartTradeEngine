@@ -179,9 +179,9 @@ test("Unified ModeAnalysisEngine uses the intraday safety gates with 15m executi
   const ModeAnalysisEngine = loadBrowserClass("mode-engine.js", "ModeAnalysisEngine");
   const engine = new ModeAnalysisEngine();
   engine.frame = candles => ({ candles, structure: {}, priceAction: {}, smc: {} });
-  engine.analyzeIntraday = result => {
+  engine.analyzeUnified = result => {
     result.decision = "TRADE-CANDIDATE";
-    result.reason = "intraday candidate";
+    result.reason = "Unified strategy candidate";
     result.executionFrame = result.m15;
   };
   engine.buildTradePlan = () => ({
