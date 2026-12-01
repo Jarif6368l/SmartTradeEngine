@@ -141,10 +141,13 @@ const WATCH_MARKETS = [
 ];
 
 const MODES = [
+  "unified",
   "scalping",
   "intraday",
   "swing"
 ];
+
+const SCAN_MODES = ["unified"];
 
 const FRAME_CONFIG = {
   m15: {
@@ -1850,6 +1853,10 @@ function formatAlertTime() {
 
 
 function modeLabel(mode) {
+
+  if (mode === "unified") {
+    return "Unified Strategy";
+  }
 
   if (mode === "scalping") {
     return "Scalping";
@@ -4014,7 +4021,7 @@ async function scanMarket(
   const candidates = [];
   const modeDiagnostics = [];
 
-  for (const mode of ["scalping", "intraday", "swing"]) {
+  for (const mode of SCAN_MODES) {
 
     const analysis =
       analyzeMode(
@@ -4779,7 +4786,7 @@ function startTelegramTradeWatcher({
     twelveDataMarkets.filter(market => market.type === "forex").length;
 
   console.log(
-    `[Telegram Watcher] Ready — ${twelveDataMarkets.length} pairs (${cryptoMarketCount} crypto, ${forexMarketCount} forex) • 3 styles • ${DAILY_CREDIT_BUDGET} credit/day watcher budget`
+    `[Telegram Watcher] Ready — ${twelveDataMarkets.length} pairs (${cryptoMarketCount} crypto, ${forexMarketCount} forex) • 1 unified strategy • ${DAILY_CREDIT_BUDGET} credit/day watcher budget`
   );
 
   let twelveDataIndex = 0;
@@ -5469,7 +5476,7 @@ const recoveryCounts = (results) => {
 
           let found = null;
 
-          for (const mode of ["scalping", "intraday", "swing"]) {
+          for (const mode of SCAN_MODES) {
 
             let analysis;
 
