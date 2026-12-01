@@ -4450,6 +4450,14 @@ async function fetchNewsSentimentAnalysis(
 }
 
 
+function getDisplayedTimeframe(interval) {
+  const style = $("tradingStyle")?.value || "unified";
+  return style === "unified"
+    ? "4H + 1H + 15M"
+    : String(interval || "").toUpperCase();
+}
+
+
 function resetAnalysisOutput(
   symbol,
   exchange,
@@ -4483,10 +4491,7 @@ function resetAnalysisOutput(
 
   $("timeframe")
     .textContent =
-      String(
-        interval || ""
-      )
-        .toUpperCase();
+      getDisplayedTimeframe(interval);
 
 
   const stateIds = [
@@ -4889,7 +4894,7 @@ async function analyze() {
 
     $("timeframe")
       .textContent =
-        interval.toUpperCase();
+        getDisplayedTimeframe(interval);
 
     const structureTimeframeLabel =
       interval === "15min"

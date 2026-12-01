@@ -124,30 +124,14 @@
 
 
     <div class="field">
-      <label>Timeframe</label>
+      <label>Strategy Timeframes</label>
 
-      <select id="interval">
+      <div class="timeframe-fixed-value" aria-label="Unified strategy timeframes">
+        4H + 1H + 15M
+        <span>Automatic multi-timeframe analysis</span>
+      </div>
 
-        <option value="15min">
-          15 Minute
-        </option>
-
-        <option
-          value="1h"
-          selected
-        >
-          1 Hour
-        </option>
-
-        <option value="4h">
-          4 Hour
-        </option>
-
-        <option value="1day">
-          1 Day
-        </option>
-
-      </select>
+      <input id="interval" type="hidden" value="15min">
     </div>
 
     <button id="analyzeButton">
