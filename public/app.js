@@ -4724,7 +4724,7 @@ async function analyze() {
     const selectedStyle =
       $("tradingStyle")
         ? $("tradingStyle").value
-        : "swing";
+        : "unified";
 
     const mtfEngine =
       new MultiTimeframeEngine();
@@ -5213,8 +5213,7 @@ function applyTradingStyleTimeframe() {
 
 
   if (
-    style.value ===
-    "scalping"
+    ["unified", "scalping"].includes(style.value)
   ) {
 
     interval.value =
