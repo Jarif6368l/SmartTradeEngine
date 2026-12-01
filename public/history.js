@@ -1021,9 +1021,13 @@ body.classList.toggle(
       make(
         "span",
         "style-pill",
-        row.styleLabel ||
-          row.mode ||
-          "--"
+        String(row.mode || "").toLowerCase() === "unified"
+          ? "Unified"
+          : (
+              row.styleLabel ||
+              row.mode ||
+              "--"
+            )
       )
     );
 
