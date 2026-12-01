@@ -491,7 +491,10 @@ class MultiTimeframeEngine {
         r.lowerTimeframeState = "1H STRUCTURE UNCONFIRMED";
       } else if (this.structureBullish(r.fourHour) !== this.structureBullish(r.oneHour)) {
         r.lowerTimeframeState = "1H STRUCTURE OPPOSES 4H DIRECTION";
-      } else if (this.structureBullish(r.fifteenMinute) === this.structureBullish(r.fourHour)) {
+      } else if (
+        (this.structureBullish(r.fourHour) && this.structureBullish(r.fifteenMinute)) ||
+        (this.structureBearish(r.fourHour) && this.structureBearish(r.fifteenMinute))
+      ) {
         r.lowerTimeframeState = "15M STRUCTURE ALIGNED WITH 4H AND 1H";
       } else {
         r.lowerTimeframeState = "15M EXECUTION STRUCTURE NOT ALIGNED";
