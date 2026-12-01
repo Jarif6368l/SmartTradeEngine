@@ -5,7 +5,7 @@ class MultiTimeframeEngine {
     fourHourCandles,
     oneHourCandles,
     fifteenMinuteCandles,
-    mode = "intraday"
+    mode = "unified"
   ) {
 
     const r = {
@@ -335,6 +335,15 @@ class MultiTimeframeEngine {
       this.addFrameScore(r, r.daily, 4);
       this.addFrameScore(r, r.fourHour, 3);
       this.addFrameScore(r, r.oneHour, 2);
+
+      return;
+    }
+
+    if (r.mode === "unified") {
+
+      this.addFrameScore(r, r.fourHour, 4);
+      this.addFrameScore(r, r.oneHour, 3);
+      this.addFrameScore(r, r.fifteenMinute, 2);
 
       return;
     }
