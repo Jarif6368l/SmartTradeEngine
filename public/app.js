@@ -4724,7 +4724,7 @@ async function analyze() {
     const selectedStyle =
       $("tradingStyle")
         ? $("tradingStyle").value
-        : "swing";
+        : "unified";
 
     const mtfEngine =
       new MultiTimeframeEngine();
@@ -5213,8 +5213,7 @@ function applyTradingStyleTimeframe() {
 
 
   if (
-    style.value ===
-    "scalping"
+    ["unified", "scalping"].includes(style.value)
   ) {
 
     interval.value =
@@ -5264,6 +5263,8 @@ function translateToHinglish(input) {
 
   const replacements = [
     /* HINGLISH EXTRA V3 */
+    ["Unified strategy: 4H direction, 1H structure and 15m execution are aligned","Unified strategy mein 4H direction, 1H structure aur 15m entry align hain"],
+    ["Unified Crypto/Forex","Unified Crypto/Forex Strategy"],
     ["Daily swing structure currently provides the bearish directional anchor, but the setup is not execution-ready.","Daily swing structure bearish direction ka basis hai, lekin setup abhi execution ke liye ready nahi hai."],
     ["4H structure is bearish and conflicts with that direction.","4H structure bearish hai aur us direction ke opposite hai."],
     ["4H structure currently opposes the bearish directional bias","4H structure abhi bearish directional bias ke opposite hai"],

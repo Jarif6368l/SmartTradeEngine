@@ -299,12 +299,12 @@ class RiskEngine {
 
 
     /*
-     * Intraday direction must come from 4H.
+     * Intraday and Unified direction must come from 4H.
      * If 4H has no clean direction, do not
      * fall back to the 15m execution structure.
      */
     if (
-      mtf.mode === "intraday" &&
+      (mtf.mode === "intraday" || mtf.mode === "unified") &&
       state.includes(
         "4H BIAS NOT DIRECTIONAL"
       )

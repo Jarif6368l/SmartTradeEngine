@@ -124,3 +124,97 @@ test("RiskEngine explains when a nearby support blocks the minimum 1.5R target",
   assert.equal(r.decision, "SKIP");
   assert.match(r.reason, /Nearest support is inside the minimum 1.5R target/);
 });
+
+
+test("Unified strategy profile uses 4H context, 1H confirmation and 15m execution", () => {
+  const ModeAnalysisEngine = loadBrowserClass("mode-engine.js", "ModeAnalysisEngine");
+  const profile = new ModeAnalysisEngine().getProfile("unified");
+  assert.equal(profile.key, "unified");
+  assert.equal(profile.execution, "15m");
+  assert.equal(profile.context, "1H");
+  assert.equal(profile.higher, "4H");
+});
+
+test("Unified MTF weighting prioritizes 4H, then 1H, then 15m", () => {
+  const MultiTimeframeEngine = loadBrowserClass("mtf.js", "MultiTimeframeEngine");
+  const engine = new MultiTimeframeEngine();
+  const weights = [];
+  engine.addFrameScore = (_r, frame, weight) => weights.push([frame.timeframe, weight]);
+  engine.calculateWeightedScores({
+    mode: "unified",
+    bullishScore: 0,
+    bearishScore: 0,
+    daily: { timeframe: "1D" },
+    fourHour: { timeframe: "4H" },
+    oneHour: { timeframe: "1H" },
+    fifteenMinute: { timeframe: "15m" }
+  });
+  assert.deepEqual(weights, [["4H", 4], ["1H", 3], ["15m", 2]]);
+});
+
+test("Unified MTF execution requires 4H, 1H and 15m directional confirmation", () => {
+  const MultiTimeframeEngine = loadBrowserClass("mtf.js", "MultiTimeframeEngine");
+  const engine = new MultiTimeframeEngine();
+  const frame = (structure, momentum = "BULLISH MOMENTUM") => ({
+    structure,
+    momentum,
+    structureEvent: "BULLISH BOS"
+  });
+  const analysis = {
+    mode: "unified",
+    fourHour: frame("BULLISH"),
+    oneHour: frame("BULLISH"),
+    fifteenMinute: frame("BULLISH")
+  };
+  engine.determineExecutionState(analysis);
+  assert.equal(analysis.executionState, "BULLISH CONDITIONS ALIGNED");
+
+  analysis.fifteenMinute = frame("BEARISH", "BEARISH MOMENTUM");
+  engine.determineExecutionState(analysis);
+  assert.equal(analysis.executionState, "WAIT — 15m STRUCTURE NOT BULLISH");
+});
+
+
+test("Unified ModeAnalysisEngine uses the intraday safety gates with 15m execution", () => {
+  const ModeAnalysisEngine = loadBrowserClass("mode-engine.js", "ModeAnalysisEngine");
+  const engine = new ModeAnalysisEngine();
+  engine.frame = candles => ({ candles, structure: {}, priceAction: {}, smc: {} });
+  engine.analyzeIntraday = result => {
+    result.decision = "TRADE-CANDIDATE";
+    result.reason = "intraday candidate";
+    result.executionFrame = result.m15;
+  };
+  engine.buildTradePlan = () => ({
+    active: true,
+    status: "TRADE-CANDIDATE",
+    reason: ""
+  });
+
+  const result = engine.analyze(
+    { d1: [], h4: [], h1: [], m15: [] },
+    "unified"
+  );
+
+  assert.equal(result.profile.key, "unified");
+  assert.equal(result.executionFrame, result.m15);
+  assert.match(result.reason, /Unified strategy/);
+});
+
+test("Unified risk context never falls back to 15m when 4H bias is unresolved", () => {
+  const RiskEngine = loadBrowserClass("risk.js", "RiskEngine");
+  const engine = new RiskEngine();
+  const risk = { directionalContext: "UNSET" };
+
+  engine.determineDirectionalContext(
+    { trend: "BULLISH" },
+    {
+      mode: "unified",
+      executionState: "WAIT — 4H BIAS NOT DIRECTIONAL",
+      fourHour: { structure: "SIDEWAYS / MIXED" },
+      oneHour: { structure: "BULLISH" }
+    },
+    risk
+  );
+
+  assert.equal(risk.directionalContext, "NEUTRAL / CONFLICTED");
+});
