@@ -173,3 +173,48 @@ test("Unified MTF execution requires 4H, 1H and 15m directional confirmation", (
   engine.determineExecutionState(analysis);
   assert.equal(analysis.executionState, "WAIT — 15m STRUCTURE NOT BULLISH");
 });
+
+
+test("Unified ModeAnalysisEngine uses the intraday safety gates with 15m execution", () => {
+  const ModeAnalysisEngine = loadBrowserClass("mode-engine.js", "ModeAnalysisEngine");
+  const engine = new ModeAnalysisEngine();
+  engine.frame = candles => ({ candles, structure: {}, priceAction: {}, smc: {} });
+  engine.analyzeIntraday = result => {
+    result.decision = "TRADE-CANDIDATE";
+    result.reason = "intraday candidate";
+    result.executionFrame = result.m15;
+  };
+  engine.buildTradePlan = () => ({
+    active: true,
+    status: "TRADE-CANDIDATE",
+    reason: ""
+  });
+
+  const result = engine.analyze(
+    { d1: [], h4: [], h1: [], m15: [] },
+    "unified"
+  );
+
+  assert.equal(result.profile.key, "unified");
+  assert.equal(result.executionFrame, result.m15);
+  assert.match(result.reason, /Unified strategy/);
+});
+
+test("Unified risk context never falls back to 15m when 4H bias is unresolved", () => {
+  const RiskEngine = loadBrowserClass("risk.js", "RiskEngine");
+  const engine = new RiskEngine();
+  const risk = { directionalContext: "UNSET" };
+
+  engine.determineDirectionalContext(
+    { trend: "BULLISH" },
+    {
+      mode: "unified",
+      executionState: "WAIT — 4H BIAS NOT DIRECTIONAL",
+      fourHour: { structure: "SIDEWAYS / MIXED" },
+      oneHour: { structure: "BULLISH" }
+    },
+    risk
+  );
+
+  assert.equal(risk.directionalContext, "NEUTRAL / CONFLICTED");
+});
