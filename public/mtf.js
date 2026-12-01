@@ -400,6 +400,17 @@ class MultiTimeframeEngine {
     r
   ) {
 
+    if (r.mode === "unified") {
+      if (this.structureBullish(r.fourHour)) {
+        r.higherTimeframeBias = "BULLISH — 4H PRIMARY DIRECTION";
+      } else if (this.structureBearish(r.fourHour)) {
+        r.higherTimeframeBias = "BEARISH — 4H PRIMARY DIRECTION";
+      } else {
+        r.higherTimeframeBias = "WAIT — 4H STRUCTURE NOT DIRECTIONAL";
+      }
+      return;
+    }
+
     const dailyBull =
       this.structureBullish(
         r.daily
@@ -472,6 +483,24 @@ class MultiTimeframeEngine {
   determineLowerTimeframeState(
     r
   ) {
+
+    if (r.mode === "unified") {
+      if (!this.structureBullish(r.fourHour) && !this.structureBearish(r.fourHour)) {
+        r.lowerTimeframeState = "NO CLEAN 4H DIRECTION";
+      } else if (!this.structureBullish(r.oneHour) && !this.structureBearish(r.oneHour)) {
+        r.lowerTimeframeState = "1H STRUCTURE UNCONFIRMED";
+      } else if (this.structureBullish(r.fourHour) !== this.structureBullish(r.oneHour)) {
+        r.lowerTimeframeState = "1H STRUCTURE OPPOSES 4H DIRECTION";
+      } else if (
+        (this.structureBullish(r.fourHour) && this.structureBullish(r.fifteenMinute)) ||
+        (this.structureBearish(r.fourHour) && this.structureBearish(r.fifteenMinute))
+      ) {
+        r.lowerTimeframeState = "15M STRUCTURE ALIGNED WITH 4H AND 1H";
+      } else {
+        r.lowerTimeframeState = "15M EXECUTION STRUCTURE NOT ALIGNED";
+      }
+      return;
+    }
 
     const bullishHTF =
       this.structureBullish(
@@ -630,6 +659,20 @@ class MultiTimeframeEngine {
 
   determineAlignment(r) {
 
+    if (r.mode === "unified") {
+      if (!this.structureBullish(r.fourHour) && !this.structureBearish(r.fourHour)) {
+        r.alignment = "4H DIRECTION UNRESOLVED";
+      } else if (this.structureBullish(r.fourHour) === this.structureBullish(r.oneHour) &&
+                 this.structureBullish(r.oneHour) === this.structureBullish(r.fifteenMinute)) {
+        r.alignment = this.structureBullish(r.fourHour)
+          ? "4H / 1H / 15M BULLISH ALIGNMENT"
+          : "4H / 1H / 15M BEARISH ALIGNMENT";
+      } else {
+        r.alignment = "4H / 1H / 15M STRUCTURE CONFLICT";
+      }
+      return;
+    }
+
     if (
       this.structureBullish(
         r.daily
@@ -757,6 +800,32 @@ class MultiTimeframeEngine {
       (frame, bias) =>
         frame.momentum.includes(bias);
 
+
+    /* UNIFIED: 4H bias -> 1H confirmation -> 15m execution. Daily is context only. */
+    if (r.mode === "unified") {
+      let bias = null;
+      if (this.structureBullish(r.fourHour)) bias = "BULLISH";
+      else if (this.structureBearish(r.fourHour)) bias = "BEARISH";
+
+      if (!bias) {
+        r.executionState = "WAIT — 4H BIAS NOT DIRECTIONAL";
+        return;
+      }
+      if (!aligned(r.oneHour, bias)) {
+        r.executionState = "WAIT — 1H STRUCTURE NOT " + bias;
+        return;
+      }
+      if (!aligned(r.fifteenMinute, bias)) {
+        r.executionState = "WAIT — 15m STRUCTURE NOT " + bias;
+        return;
+      }
+      if (!momentumAligned(r.fifteenMinute, bias)) {
+        r.executionState = "WAIT — 15m MOMENTUM NOT " + bias;
+        return;
+      }
+      r.executionState = bias + " CONDITIONS ALIGNED";
+      return;
+    }
 
     /* SCALPING */
 
@@ -1094,9 +1163,15 @@ class MultiTimeframeEngine {
 
   buildEvidence(r) {
 
+    const framesLabel = r.mode === "unified"
+      ? "4H / 1H / 15m"
+      : "1D / 4H / 1H / 15m";
+    const biasLabel = r.mode === "unified"
+      ? "Higher-Timeframe Bias (4H)"
+      : "Higher-Timeframe Bias (1D / 4H)";
     return (
-      `Higher-Timeframe Bias (1D / 4H): ${r.higherTimeframeBias}\n` +
-      `Overall Structure Alignment (1D / 4H / 1H / 15m): ${r.alignment}\n` +
+      `${biasLabel}: ${r.higherTimeframeBias}\n` +
+      `Overall Structure Alignment (${framesLabel}): ${r.alignment}\n` +
       `Lower-TF State: ${r.lowerTimeframeState}\n` +
       `Analysis State: ${r.executionState}\n` +
       `Confidence: ${r.confidence}\n` +
