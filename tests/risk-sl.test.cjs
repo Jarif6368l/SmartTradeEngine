@@ -275,7 +275,7 @@ test("full analyze pipeline skips when resistance blocks T1 for a structurally w
   assert.ok(Number.isFinite(r.atr) && r.atr > 0);
   assert.ok(r.riskDistance / r.atr > 3);
   assert.equal(r.decision, "SKIP");
-  assert.match(r.reason, /target levels/i);
+  assert.match(r.reason, /Nearest resistance is inside the minimum 1\.5R target/i);
   assert.ok(r.stopLoss < r.entryReference);
   assert.ok(Number.isFinite(r.target1));
   assert.ok(!Number.isFinite(r.target2));
