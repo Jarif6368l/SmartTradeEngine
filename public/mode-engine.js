@@ -357,10 +357,6 @@ class ModeAnalysisEngine {
       return;
     }
 
-    if (!this.entryLocationAllows(r)) {
-      return;
-    }
-
     if (!this.sameDirection(r.m15.structure, r.bias)) {
       r.reason = "15m execution structure is not aligned";
       r.nextCondition = `Wait for 15m ${r.bias.toLowerCase()} execution structure.`;
@@ -445,10 +441,6 @@ class ModeAnalysisEngine {
     ) {
       r.reason = "Daily structure opposes the intraday direction";
       r.nextCondition = "Wait for Daily structure to stop opposing the 4H bias.";
-      return;
-    }
-
-    if (!this.entryLocationAllows(r)) {
       return;
     }
 
@@ -546,10 +538,6 @@ class ModeAnalysisEngine {
 
     r.bias =
       d1.trend;
-
-    if (!this.entryLocationAllows(r)) {
-      return;
-    }
 
 
     if (
