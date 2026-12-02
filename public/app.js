@@ -4879,11 +4879,13 @@ async function analyze() {
 
           if (!newsData?.ok) unavailable.push("News");
 
+          // Technical engines have already completed successfully. Keep
+          // external context coverage separate from technical-analysis status.
           $("analysisState").textContent = unavailable.length
-            ? "Analysis Partial — Context Unavailable"
+            ? "Technical Analysis Complete — External Context Partial"
             : limited.length
-              ? "Analysis Partial — Limited Data Coverage"
-              : "Analysis Complete";
+              ? "Technical Analysis Complete — Limited External Context"
+              : "Technical Analysis Complete";
 
           const contextNotes = [];
           if (unavailable.length) {
@@ -4894,9 +4896,9 @@ async function analyze() {
           }
 
           $("analysisMessage").textContent = contextNotes.length
-            ? "Technical analysis is ready. " +
+            ? "Technical analysis is complete. " +
               contextNotes.join(" ") +
-              " See the relevant cards for details."
+              " External context is supplementary; technical WAIT / SKIP decisions remain valid. See the relevant cards for details."
             : "Technical analysis is complete. Fundamental and News responses received; see each card for data coverage and freshness.";
 
 
