@@ -442,60 +442,16 @@ class ReasoningEngine {
     }
 
 
-    if (
-      bullish &&
-      smc.bullishScore >
-        smc.bearishScore
-    ) {
-
-      this.addLine(
-        lines,
-        "SMC evidence leans bullish"
-      );
-    }
+    
 
 
-    if (
-      bearish &&
-      smc.bearishScore >
-        smc.bullishScore
-    ) {
-
-      this.addLine(
-        lines,
-        "SMC evidence leans bearish"
-      );
-    }
+    
 
 
-    if (
-      bullish &&
-      smc.fvg
-        .includes(
-          "BULLISH"
-        )
-    ) {
-
-      this.addLine(
-        lines,
-        "Active bullish FVG is detected"
-      );
-    }
+    
 
 
-    if (
-      bearish &&
-      smc.fvg
-        .includes(
-          "BEARISH"
-        )
-    ) {
-
-      this.addLine(
-        lines,
-        "Active bearish FVG is detected"
-      );
-    }
+    
 
 
     if (
@@ -747,72 +703,19 @@ class ReasoningEngine {
     }
 
 
-    if (
-      smc.liquiditySweep
-        .includes(
-          "NO CONFIRMED"
-        )
-    ) {
-
-      this.addLine(
-        lines,
-        "No confirmed liquidity sweep"
-      );
-    }
+    
 
 
-    if (
-      smc.displacement
-        .includes(
-          "NO STRONG"
-        )
-    ) {
-
-      this.addLine(
-        lines,
-        "No strong displacement confirmation"
-      );
-    }
+    
 
 
-    if (
-      smc.orderBlock
-        .includes(
-          "NO CONFIRMED"
-        )
-    ) {
-
-      this.addLine(
-        lines,
-        "No validated order block"
-      );
-    }
+    
 
 
-    if (
-      bullish &&
-      smc.premiumDiscount ===
-        "PREMIUM"
-    ) {
-
-      this.addLine(
-        lines,
-        "Price is in premium within the current dealing range"
-      );
-    }
+    
 
 
-    if (
-      bearish &&
-      smc.premiumDiscount ===
-        "DISCOUNT"
-    ) {
-
-      this.addLine(
-        lines,
-        "Price is in discount within the current dealing range"
-      );
-    }
+    
 
 
     if (
