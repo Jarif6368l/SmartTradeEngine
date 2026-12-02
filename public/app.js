@@ -1474,7 +1474,7 @@ function renderWhySignalBody(body, why) {
       row("Resistance", ms.resistance, "info"),
       row("Recent Bull / Bear Score", [ms.recentBullScore, ms.recentBearScore].join(" / "), "info")
     ]) +
-    section("3. MTF", [
+    section("2. MTF", [
       row("1D", (mtf.daily && mtf.daily.structure) || "—", "info"),
       row("4H", (mtf.fourHour && mtf.fourHour.structure) || "—", "info"),
       row("1H", (mtf.oneHour && mtf.oneHour.structure) || "—", "info"),
@@ -4633,6 +4633,7 @@ async function analyze() {
         executionCandles,
         executionStructure,
         executionPriceAction,
+        null,
         mtf
       );
 
@@ -4646,6 +4647,7 @@ async function analyze() {
       reasoningEngine.analyze(
         executionStructure,
         executionPriceAction,
+        null,
         mtf,
         risk
       );
