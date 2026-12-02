@@ -1795,6 +1795,8 @@ function analyzeMode(
         executionCandles,
         structure,
         priceAction,
+        null,
+        mtf
       );
 
   risk.executionTimeframe =
@@ -1807,6 +1809,8 @@ function analyzeMode(
       .analyze(
         structure,
         priceAction,
+        null,
+        mtf,
         risk
       );
 
