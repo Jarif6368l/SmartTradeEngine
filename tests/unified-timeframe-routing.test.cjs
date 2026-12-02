@@ -166,9 +166,8 @@ test("Unified blocks strong wick rejection against the trade direction", () => {
   assert.match(result.reason, /strong rejection/i);
 });
 
-test("Unified blocks weak or opposing SMC confluence", () => {
+test("Unified does not use SMC confluence as an entry gate", () => {
   const engine = new ModeAnalysisEngine();
-  engine.entryLocationAllows = () => true;
   engine.momentumConfirms = () => true;
   const result = {
     daily: frame("BEARISH"),
@@ -180,8 +179,7 @@ test("Unified blocks weak or opposing SMC confluence", () => {
     bias: "NEUTRAL", decision: "WAIT", reason: "", nextCondition: ""
   };
   engine.analyzeUnified(result);
-  assert.equal(result.decision, "WAIT");
-  assert.match(result.reason, /SMC confluence is weak/i);
+  assert.equal(result.decision, "TRADE-CANDIDATE");
 });
 
 test("Unified blocks failed or weak breakouts", () => {
