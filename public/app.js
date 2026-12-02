@@ -1692,6 +1692,14 @@ function renderReasoning(
 }
 
 
+function getDisplayedTimeframe(interval) {
+  const style = $("tradingStyle")?.value || "unified";
+  return style === "unified"
+    ? "4H + 1H + 15M"
+    : String(interval || "").toUpperCase();
+}
+
+
 function resetAnalysisOutput(
   symbol,
   exchange,
