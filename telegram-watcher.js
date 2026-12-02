@@ -1558,6 +1558,145 @@ async function getFrames(
 }
 
 
+function analyzeSupportResistancePaper(market, frames) {
+  const m15 = Array.isArray(frames?.m15) ? frames.m15 : [];
+  if (m15.length < 30) return { candidate: null, reason: "15M history insufficient" };
+
+  const last = m15[m15.length - 1];
+  const price = Number(last.close);
+  const high = Number(last.high);
+  const low = Number(last.low);
+  const open = Number(last.open);
+  if (![price, high, low, open].every(Number.isFinite) || price <= 0 || high <= low) {
+    return { candidate: null, reason: "Latest closed 15M candle is invalid" };
+  }
+
+  const atr = (() => {
+    let total = 0;
+    let count = 0;
+    for (let i = Math.max(1, m15.length - 14); i < m15.length; i++) {
+      const current = m15[i];
+      const previous = m15[i - 1];
+      const tr = Math.max(
+        Number(current.high) - Number(current.low),
+        Math.abs(Number(current.high) - Number(previous.close)),
+        Math.abs(Number(current.low) - Number(previous.close))
+      );
+      if (Number.isFinite(tr) && tr > 0) { total += tr; count++; }
+    }
+    return count ? total / count : NaN;
+  })();
+  if (!Number.isFinite(atr) || atr <= 0) return { candidate: null, reason: "15M ATR unavailable" };
+
+  const h4 = new MarketStructureEngine().analyze(frames.h4 || []);
+  const h1 = new MarketStructureEngine().analyze(frames.h1 || []);
+  const tolerance = Math.max(atr * 0.35, price * 0.00015);
+  const supports = [
+    { timeframe: "4H", level: Number(h4.support) },
+    { timeframe: "1H", level: Number(h1.support) }
+  ].filter(x => Number.isFinite(x.level) && x.level < price);
+  const resistances = [
+    { timeframe: "4H", level: Number(h4.resistance) },
+    { timeframe: "1H", level: Number(h1.resistance) }
+  ].filter(x => Number.isFinite(x.level) && x.level > price);
+
+  const range = high - low;
+  const body = Math.abs(price - open);
+  const lowerWick = Math.min(open, price) - low;
+  const upperWick = high - Math.max(open, price);
+  const lowerWickPct = lowerWick / range * 100;
+  const upperWickPct = upperWick / range * 100;
+  const bullishTouch = supports
+    .filter(x => low <= x.level + tolerance && low >= x.level - tolerance * 1.5 && price > x.level && price > open && lowerWickPct >= 30)
+    .sort((a, b) => Math.abs(price - a.level) - Math.abs(price - b.level))[0];
+  const bearishTouch = resistances
+    .filter(x => high >= x.level - tolerance && high <= x.level + tolerance * 1.5 && price < x.level && price < open && upperWickPct >= 30)
+    .sort((a, b) => Math.abs(price - a.level) - Math.abs(price - b.level))[0];
+
+  if (bullishTouch && bearishTouch) return { candidate: null, reason: "Both support and resistance rejection detected; direction ambiguous" };
+  if (!bullishTouch && !bearishTouch) return { candidate: null, reason: "No confirmed 15M rejection at 1H/4H support or resistance" };
+
+  const bullish = Boolean(bullishTouch);
+  const touch = bullish ? bullishTouch : bearishTouch;
+  const entryBuffer = atr * 0.05;
+  const entryLow = price - entryBuffer;
+  const entryHigh = price + entryBuffer;
+  const entryReference = bullish ? entryHigh : entryLow;
+  const stopBuffer = Math.max(atr * 0.55, tolerance);
+  const stopLoss = bullish ? touch.level - stopBuffer : touch.level + stopBuffer;
+  const risk = bullish ? entryReference - stopLoss : stopLoss - entryReference;
+  if (!Number.isFinite(risk) || risk <= 0) return { candidate: null, reason: "Support/resistance stop placement is invalid" };
+
+  const projectedT1 = bullish ? entryReference + risk * 1.5 : entryReference - risk * 1.5;
+  const projectedT2 = bullish ? entryReference + risk * 2.5 : entryReference - risk * 2.5;
+  const obstacle = bullish
+    ? resistances.filter(x => x.level > entryReference).sort((a, b) => a.level - b.level)[0]
+    : supports.filter(x => x.level < entryReference).sort((a, b) => b.level - a.level)[0];
+  if (obstacle && (bullish ? obstacle.level < projectedT1 : obstacle.level > projectedT1)) {
+    return { candidate: null, reason: "Next opposite S/R level is closer than the required 1:1.5 risk/reward" };
+  }
+  const target1 = projectedT1;
+  const target2 = obstacle
+    ? (bullish ? Math.min(projectedT2, obstacle.level) : Math.max(projectedT2, obstacle.level))
+    : projectedT2;
+  if (!(bullish ? target2 > target1 : target2 < target1)) {
+    return { candidate: null, reason: "No valid second target beyond TP1" };
+  }
+
+  const rr1 = Math.abs(target1 - entryReference) / risk;
+  const rr2 = Math.abs(target2 - entryReference) / risk;
+  if (rr1 < 1.5 || rr2 <= rr1) return { candidate: null, reason: "Risk/reward validation failed" };
+
+  const bothTimeframesNear = supports.some(s => Math.abs(s.level - touch.level) <= tolerance) &&
+    resistances.length >= 0 && [h4.support, h1.support].some(v => Number.isFinite(Number(v)) && Math.abs(Number(v) - touch.level) <= tolerance);
+  const wickScore = Math.min(25, Math.round((bullish ? lowerWickPct : upperWickPct) * 0.35));
+  const score = Math.min(95, (touch.timeframe === "4H" ? 45 : 35) + wickScore + (bothTimeframesNear ? 15 : 0) + (body / range >= 0.4 ? 10 : 0));
+  const candleMs = candleTimeMs(last);
+  const dataAsOf = Number.isFinite(candleMs) ? new Date(candleMs).toISOString() : new Date().toISOString();
+  const direction = bullish ? "BULLISH" : "BEARISH";
+  const zoneName = bullish ? "SUPPORT" : "RESISTANCE";
+  const evidence = `S/R-only paper setup: ${touch.timeframe} ${zoneName} ${touch.level}; 15M rejection wick ${(bullish ? lowerWickPct : upperWickPct).toFixed(1)}%; ICT/SMC not used.`;
+
+  return {
+    candidate: {
+      symbol: market.symbol,
+      marketType: market.type,
+      exchange: market.exchange || "",
+      dataSource: DATA_SOURCE,
+      engineVersion: ENGINE_VERSION,
+      dataAsOf,
+      mode: "sr-paper",
+      styleLabel: "S/R Paper Test (ICT/SMC OFF)",
+      paperOnly: true,
+      strategyFamily: "SUPPORT_RESISTANCE_ONLY",
+      direction,
+      executionTimeframe: "15m",
+      entryLow,
+      entryHigh,
+      entryReference,
+      stopLoss,
+      target1,
+      target2,
+      rr1,
+      rr2,
+      setupQuality: score,
+      volatility: "ATR-BASED",
+      styleDecision: "PAPER-CANDIDATE",
+      styleReason: evidence,
+      styleNextCondition: "Paper-only evaluation; no live alert.",
+      riskDecision: "PAPER-CANDIDATE",
+      riskReason: "S/R rejection, structural stop and minimum 1:1.5 R:R validated.",
+      supportingEvidence: evidence,
+      conflictingEvidence: "",
+      missingConfirmation: "",
+      thesis: evidence,
+      note: "Paper-only Support & Resistance test. No ICT/SMC inputs, no Telegram trade alert, and no live execution."
+    },
+    reason: `Confirmed ${touch.timeframe} ${zoneName} rejection • RR1 ${rr1.toFixed(2)}`
+  };
+}
+
+
 function analyzeMode(
   frames,
   mode
@@ -4033,6 +4172,44 @@ async function scanMarket(
       market
     );
 
+  // Independent Support & Resistance shadow test. These records are paper-only:
+  // they never enter live candidate selection and never call Telegram delivery.
+  try {
+    const savedRows = exportSignalHistory();
+    const activePaper = savedRows
+      .filter(row => row.paperOnly === true && row.mode === "sr-paper" &&
+        String(row.symbol).toUpperCase() === String(market.symbol).toUpperCase() &&
+        String(row.status).toUpperCase() === "ACTIVE")
+      .sort((a, b) => Date.parse(b.sentAt || 0) - Date.parse(a.sentAt || 0))[0];
+
+    if (activePaper) {
+      const paperOutcome = trackSignalOutcome(frames, activePaper.id);
+      if (paperOutcome && terminalOutcome(paperOutcome.outcome)) {
+        console.log(`[S/R Paper] ${market.symbol} closed ${paperOutcome.outcome} • ${paperOutcome.outcomeR ?? "R pending"}`);
+      }
+    } else {
+      const sr = analyzeSupportResistancePaper(market, frames);
+      const latestSrCandle = frames.m15[frames.m15.length - 1];
+      const latestSrMs = candleTimeMs(latestSrCandle);
+      const latestSrKey = Number.isFinite(latestSrMs) ? new Date(latestSrMs).toISOString() : null;
+      const alreadyRecorded = savedRows.some(row =>
+        row.paperOnly === true && row.mode === "sr-paper" &&
+        String(row.symbol).toUpperCase() === String(market.symbol).toUpperCase() &&
+        row.dataAsOf === latestSrKey
+      );
+
+      if (sr.candidate && !alreadyRecorded) {
+        const paperEntry = addSignalHistory(sr.candidate);
+        syncOutcomeHistoryToCloud(paperEntry.id, "SR_PAPER_NEW");
+        console.log(`[S/R Paper] ${market.symbol} PAPER-ONLY ${sr.candidate.direction} • ${sr.reason} • no Telegram alert`);
+      } else {
+        console.log(`[S/R Paper] ${market.symbol} WAIT • ${alreadyRecorded ? "latest candle already evaluated" : sr.reason}`);
+      }
+    }
+  } catch (paperError) {
+    console.error(`[S/R Paper] ${market.symbol} shadow test error:`, paperError.message);
+  }
+
   const candidates = [];
   const modeDiagnostics = [];
 
@@ -4120,7 +4297,7 @@ async function scanMarket(
     try {
       const allHistory = exportSignalHistory();
       const orphanedActive = allHistory
-        .filter(r => String(r.symbol).toUpperCase() === String(market.symbol).toUpperCase() && String(r.status).toUpperCase() === 'ACTIVE')
+        .filter(r => r.paperOnly !== true && String(r.symbol).toUpperCase() === String(market.symbol).toUpperCase() && String(r.status).toUpperCase() === 'ACTIVE')
         .sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt))[0];
       
       if (orphanedActive) {
