@@ -1196,7 +1196,6 @@ function renderMtf(
       `Structure: ${frame.structure}\n` +
       `Event: ${frame.structureEvent}\n` +
       `Momentum: ${frame.momentum}\n` +
-      `SMC: ${frame.smcContext}\n` +
       `Quality: ${frame.quality}\n` +
       `Bull Evidence: ${frame.bullishEvidence}   Bear: ${frame.bearishEvidence}`
     );
@@ -1229,154 +1228,6 @@ function renderMtf(
         mtf.fifteenMinute,
         counts.m15
       );
-}
-
-
-function renderSmc(
-  smc,
-  symbol
-) {
-
-  const title =
-    $("smcContext");
-
-  title.textContent =
-    smc.context;
-
-  title.className =
-    trendClass(
-      smc.context
-    );
-
-  const fvgRange =
-    Number.isNaN(
-      smc.fvgLow
-    ) ||
-    Number.isNaN(
-      smc.fvgHigh
-    )
-      ? "--"
-      : (
-          formatPrice(
-            smc.fvgLow,
-            symbol
-          ) +
-          " → " +
-          formatPrice(
-            smc.fvgHigh,
-            symbol
-          )
-        );
-
-  const obRange =
-    Number.isNaN(
-      smc.orderBlockLow
-    ) ||
-    Number.isNaN(
-      smc.orderBlockHigh
-    )
-      ? "--"
-      : (
-          formatPrice(
-            smc.orderBlockLow,
-            symbol
-          ) +
-          " → " +
-          formatPrice(
-            smc.orderBlockHigh,
-            symbol
-          )
-        );
-
-  $("smcDetails")
-    .textContent =
-      smc.evidence +
-      "\n\n" +
-
-      "BUY-SIDE LIQUIDITY\n" +
-      smc.equalHighLiquidity +
-      "\nStatus: " +
-      smc.equalHighStatus +
-      "\nLevel: " +
-      formatPrice(
-        smc.equalHighLevel,
-        symbol
-      ) +
-      "\n\n" +
-
-      "SELL-SIDE LIQUIDITY\n" +
-      smc.equalLowLiquidity +
-      "\nStatus: " +
-      smc.equalLowStatus +
-      "\nLevel: " +
-      formatPrice(
-        smc.equalLowLevel,
-        symbol
-      ) +
-      "\n\n" +
-
-      "DISPLACEMENT\n" +
-      smc.displacement +
-      "\nQuality: " +
-      smc.displacementQuality +
-      (
-        smc.displacement === "NO STRONG DISPLACEMENT"
-          ? "\nHighest scanned body / previous average body: "
-          : "\nConfirmed candle body / previous average body: "
-      ) +
-      smc.displacementRatio.toFixed(2) +
-      "x\nRequired: body >= 1.50x previous 10-candle average AND body >= 60% of candle range." +
-      (
-        smc.displacement === "NO STRONG DISPLACEMENT"
-          ? "\nNo scanned candle passed both conditions."
-          : ""
-      ) +
-      "\n\n" +
-
-      "FAIR VALUE GAP\n" +
-      smc.fvg +
-      "\nStatus: " +
-      smc.fvgStatus +
-      "\nRange: " +
-      fvgRange +
-      "\nMitigated: " +
-      smc.fvgMitigationPercent.toFixed(1) +
-      "%\n\n" +
-
-      "ORDER BLOCK\n" +
-      smc.orderBlock +
-      "\nQuality: " +
-      smc.orderBlockQuality +
-      "\nRange: " +
-      obRange +
-      "\n\n" +
-
-      "DEALING RANGE\n" +
-      "Low: " +
-      formatPrice(
-        smc.dealingRangeLow,
-        symbol
-      ) +
-      "\nHigh: " +
-      formatPrice(
-        smc.dealingRangeHigh,
-        symbol
-      ) +
-      "\nEquilibrium: " +
-      formatPrice(
-        smc.equilibrium,
-        symbol
-      ) +
-      "\nPosition: " +
-      smc.premiumDiscount +
-      "\n\n" +
-
-      "Confluence Grade: " +
-      smc.confluenceGrade +
-      "\nBull Score: " +
-      smc.bullishScore +
-      "\nBear Score: " +
-      smc.bearishScore;
 }
 
 
@@ -1430,7 +1281,6 @@ function renderWhySignal(analysis, frames, mode, symbol) {
     } else {
       const structure = new MarketStructureEngine().analyze(execCandles);
       const priceAction = new PriceActionEngine().analyze(execCandles, structure);
-      const smc = new SmcIctEngine().analyze(execCandles, structure);
       const mtf = analysis.mtf || {};
       const risk = analysis.risk || {};
       const style = analysis.style || {};
@@ -1464,26 +1314,6 @@ function renderWhySignal(analysis, frames, mode, symbol) {
           resistance: r4(structure.resistance),
           recentBullScore: sv(structure.bullishRecentScore),
           recentBearScore: sv(structure.bearishRecentScore)
-        },
-        smc: {
-          orderBlock: sv(smc.orderBlock),
-          orderBlockQuality: sv(smc.orderBlockQuality),
-          orderBlockLow: r4(smc.orderBlockLow),
-          orderBlockHigh: r4(smc.orderBlockHigh),
-          fvg: sv(smc.fvg),
-          fvgStatus: sv(smc.fvgStatus),
-          fvgMitigationPercent: r4(smc.fvgMitigationPercent),
-          fvgLow: r4(smc.fvgLow),
-          fvgHigh: r4(smc.fvgHigh),
-          liquiditySweep: sv(smc.liquiditySweep),
-          displacement: sv(smc.displacement),
-          displacementQuality: sv(smc.displacementQuality),
-          displacementRatio: r4(smc.displacementRatio),
-          premiumDiscount: sv(smc.premiumDiscount),
-          confluenceGrade: sv(smc.confluenceGrade),
-          context: sv(smc.context),
-          bullishScore: sv(smc.bullishScore),
-          bearishScore: sv(smc.bearishScore)
         },
         mtf: {
           daily: snap(mtf.daily),
@@ -1630,7 +1460,6 @@ function renderWhySignalBody(body, why) {
     '</div>';
 
   const ms = why.marketStructure || {};
-  const smc = why.smc || {};
   const mtf = why.mtf || {};
   const pa = why.priceAction || {};
   const rk = why.risk || {};
@@ -1644,18 +1473,6 @@ function renderWhySignalBody(body, why) {
       row("Support", ms.support, "info"),
       row("Resistance", ms.resistance, "info"),
       row("Recent Bull / Bear Score", [ms.recentBullScore, ms.recentBearScore].join(" / "), "info")
-    ]) +
-    section("2. SMC / ICT", [
-      row("Order Block", smc.orderBlock, "info"),
-      row("OB Quality", smc.orderBlockQuality, "info"),
-      row("FVG", smc.fvg, "info"),
-      row("FVG Status", smc.fvgStatus, "info"),
-      row("FVG Mitigation %", smc.fvgMitigationPercent, "info"),
-      row("Liquidity Sweep", smc.liquiditySweep, "info"),
-      row("Displacement", smc.displacement, "info"),
-      row("Premium / Discount", smc.premiumDiscount, "info"),
-      row("Confluence Grade", smc.confluenceGrade, "gate"),
-      row("Bull / Bear Score", [smc.bullishScore, smc.bearishScore].join(" / "), "info")
     ]) +
     section("3. MTF", [
       row("1D", (mtf.daily && mtf.daily.structure) || "—", "info"),
@@ -4498,7 +4315,6 @@ function resetAnalysisOutput(
     "styleState",
     "structureTrend",
     "momentumState",
-    "smcContext",
     "mtfState",
     "fundamentalState",
     "newsSentimentState",
@@ -4525,7 +4341,6 @@ function resetAnalysisOutput(
     "styleDetails",
     "structureDetails",
     "priceActionDetails",
-    "smcDetails",
     "mtfDetails",
     "fundamentalDetails",
     "newsSentimentDetails",
@@ -4783,15 +4598,6 @@ async function analyze() {
         structure
       );
 
-    const smcEngine =
-      new SmcIctEngine();
-
-    const smc =
-      smcEngine.analyze(
-        candles,
-        structure
-      );
-
     const executionCandles =
       selectedStyle === "swing"
         ? h1
@@ -4819,15 +4625,6 @@ async function analyze() {
         executionStructure
       );
 
-    const executionSmcEngine =
-      new SmcIctEngine();
-
-    const executionSmc =
-      executionSmcEngine.analyze(
-        executionCandles,
-        executionStructure
-      );
-
     const riskEngine =
       new RiskEngine();
 
@@ -4836,7 +4633,6 @@ async function analyze() {
         executionCandles,
         executionStructure,
         executionPriceAction,
-        executionSmc,
         mtf
       );
 
@@ -4850,7 +4646,6 @@ async function analyze() {
       reasoningEngine.analyze(
         executionStructure,
         executionPriceAction,
-        executionSmc,
         mtf,
         risk
       );
@@ -4926,11 +4721,6 @@ async function analyze() {
 
     renderPriceAction(
       priceAction
-    );
-
-    renderSmc(
-      smc,
-      symbol
     );
 
     renderMtf(
