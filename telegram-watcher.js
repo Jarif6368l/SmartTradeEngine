@@ -1702,10 +1702,60 @@ function analyzeSupportResistancePaper(market, frames) {
 }
 
 
+// Live Unified strategy is temporarily S/R-only. ICT/SMC engines are
+// deliberately not instantiated on this path; the separate paper shadow
+// record remains isolated and continues to populate its own statistics.
+function buildSupportResistanceLiveAnalysis(market, frames) {
+  const result = analyzeSupportResistancePaper(market, frames);
+  const candidate = result && result.candidate;
+  if (!candidate) {
+    return {
+      mtf: { executionState: "S/R WAIT", higherTimeframeBias: "NEUTRAL", alignment: "S/R ONLY", confidence: "WAIT", bullishScore: 0, bearishScore: 0 },
+      style: { bias: "NEUTRAL", decision: "WAIT", reason: result?.reason || "No confirmed S/R setup", nextCondition: "Wait for a closed 15M rejection at 1H/4H support or resistance.", plan: { status: "WAIT", reason: result?.reason || "No confirmed S/R setup" } },
+      risk: { decision: "WAIT", directionalContext: "NEUTRAL", setupQuality: 0, reason: result?.reason || "No confirmed S/R setup", qualityWarnings: ["ICT/SMC disabled; live strategy is S/R-only"], executionTimeframe: "15m" },
+      reasoning: { finalBias: "NEUTRAL", finalState: "WAIT", confidence: "WAIT", thesis: result?.reason || "No confirmed S/R setup", supportingEvidence: "", conflictingEvidence: "", missingConfirmation: "15M support/resistance rejection" }
+    };
+  }
+
+  const direction = candidate.direction;
+  const risk = {
+    decision: "TRADE-CANDIDATE",
+    directionalContext: direction,
+    entryLow: candidate.entryLow,
+    entryHigh: candidate.entryHigh,
+    entryReference: candidate.entryReference,
+    stopLoss: candidate.stopLoss,
+    target1: candidate.target1,
+    target2: candidate.target2,
+    rr1: candidate.rr1,
+    rr2: candidate.rr2,
+    riskReward: candidate.rr2,
+    setupQuality: candidate.setupQuality,
+    volatility: candidate.volatility,
+    reason: candidate.riskReason,
+    qualityWarnings: ["ICT/SMC disabled; live strategy is S/R-only"],
+    executionTimeframe: "15m"
+  };
+  return {
+    mtf: { executionState: "S/R CONFIRMED", higherTimeframeBias: direction, alignment: "SUPPORT/RESISTANCE", confidence: "S/R REJECTION", bullishScore: direction === "BULLISH" ? candidate.setupQuality : 0, bearishScore: direction === "BEARISH" ? candidate.setupQuality : 0 },
+    style: { bias: direction, decision: "TRADE-CANDIDATE", reason: candidate.styleReason, nextCondition: "S/R-only live setup; manage the stated entry, SL and targets.", plan: { status: "TRADE-CANDIDATE", reason: candidate.styleReason } },
+    risk,
+    reasoning: { finalBias: direction, finalState: "TRADE-CANDIDATE", confidence: "S/R REJECTION", thesis: candidate.thesis, supportingEvidence: candidate.supportingEvidence, conflictingEvidence: "", missingConfirmation: "", nextCondition: "S/R-only live setup; manage the stated entry, SL and targets.", invalidation: "Stop loss" }
+  };
+}
+
+
 function analyzeMode(
   frames,
-  mode
+  mode,
+  market
 ) {
+
+  // Temporary production mode: Unified live alerts use only the S/R engine.
+  // This early return guarantees no ICT/SMC or liquidity analysis is run.
+  if (mode === "unified") {
+    return buildSupportResistanceLiveAnalysis(market, frames);
+  }
 
   const mtf =
     new MultiTimeframeEngine()
@@ -4223,7 +4273,8 @@ async function scanMarket(
     const analysis =
       analyzeMode(
         frames,
-        mode
+        mode,
+        market
       );
 
     const candidateEligible = isTradeCandidate(analysis);
