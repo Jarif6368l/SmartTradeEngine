@@ -941,9 +941,16 @@ function getSignalHistoryStats() {
       new Date()
         .toISOString(),
 
+    // Keep the main live-strategy lifetime statistics clean.
+    // S/R paper-only samples are reported separately for comparison.
     summary:
       summarize(
-        allRows
+        allRows.filter(row => row.paperOnly !== true)
+      ),
+
+    paperSummary:
+      summarize(
+        allRows.filter(row => row.paperOnly === true)
       ),
 
     byPair:
