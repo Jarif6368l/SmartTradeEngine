@@ -125,9 +125,6 @@ class MultiTimeframeEngine {
       momentum:
         "UNKNOWN",
 
-      smcContext:
-        "UNKNOWN",
-
       bullishEvidence:
         0,
 
@@ -155,15 +152,6 @@ class MultiTimeframeEngine {
         structure
       );
 
-    const smcEngine =
-      new SmcIctEngine();
-
-    const smc =
-      smcEngine.analyze(
-        candles,
-        structure
-      );
-
     frame.structure =
       structure.trend;
 
@@ -172,9 +160,6 @@ class MultiTimeframeEngine {
 
     frame.momentum =
       priceAction.momentum;
-
-    frame.smcContext =
-      smc.context;
 
     let bull = 0;
     let bear = 0;
@@ -248,21 +233,6 @@ class MultiTimeframeEngine {
     ) {
 
       bear += 2;
-    }
-
-    if (
-      smc.bullishScore >=
-      smc.bearishScore + 3
-    ) {
-
-      bull += 3;
-
-    } else if (
-      smc.bearishScore >=
-      smc.bullishScore + 3
-    ) {
-
-      bear += 3;
     }
 
     frame.bullishEvidence =
