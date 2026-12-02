@@ -967,6 +967,9 @@ class RiskEngine {
 
     r.qualityWarnings = qualityWarnings;
 
+    // Re-normalize the remaining non-SMC factors to the existing 0-100 scale.
+    score = Math.round(score * (100 / 75));
+
     score =
       Math.max(
         0,
