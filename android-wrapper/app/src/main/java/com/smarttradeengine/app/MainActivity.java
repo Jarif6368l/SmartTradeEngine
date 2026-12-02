@@ -151,11 +151,11 @@ public class MainActivity extends Activity {
     }
 
     private void loadDashboard(String baseUrl) {
+        // The Android app is intentionally a read-only Signal History viewer.
+        // All scanning and analysis remain on the Render service.
         String normalized = baseUrl.trim().replaceAll("/+$", "");
-        String pageUrl = normalized.endsWith("/report.html")
-            ? normalized
-            : normalized + "/report.html";
-        webView.loadUrl(pageUrl);
+        normalized = normalized.replaceAll("/(?:report|history)\\.html$", "");
+        webView.loadUrl(normalized + "/history.html");
     }
 
     @Override
