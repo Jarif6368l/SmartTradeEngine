@@ -5106,8 +5106,6 @@ function translateToHinglish(input) {
     ["Wait for 4H bullish structure confirmation.","4H bullish structure confirm hone ka wait karo."],
     ["Wait for 4H structure to confirm the bearish direction.","4H structure se bearish direction confirm hone ka wait karo."],
     ["Wait for 4H structure to confirm the bullish direction.","4H structure se bullish direction confirm hone ka wait karo."],
-    ["No strong displacement confirmation","Strong displacement abhi confirm nahi hua"],
-    ["No validated order block","Abhi validated order block nahi mila"],
     ["Latest candle shows weak/indecisive body","Latest candle ki body weak hai; direction clear nahi hai"],
     ["No confirmed supporting evidence for the current directional thesis","Current directional thesis ko support karne wala confirmed evidence nahi mila"],
 
@@ -5145,11 +5143,6 @@ function translateToHinglish(input) {
     [
       "Higher-timeframe bias favors sellers",
       "Higher timeframe bias sellers ke side hai"
-    ],
-
-    [
-      "No confirmed liquidity sweep",
-      "Abhi confirmed liquidity sweep nahi mila"
     ],
 
     [
