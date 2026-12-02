@@ -28,13 +28,6 @@ function frame(trend, momentum = trend, overrides = {}) {
       breakout: "NO ACTIVE BREAKOUT",
       ...overrides.priceAction
     },
-    smc: {
-      premiumDiscount: "EQUILIBRIUM",
-      confluenceGrade: "MEDIUM",
-      bullishScore: bullish ? 6 : 1,
-      bearishScore: bullish ? 1 : 6,
-      ...overrides.smc
-    },
     momentum,
     bullishEvidence: 5,
     bearishEvidence: 1,
@@ -200,7 +193,7 @@ test("Unified blocks failed or weak breakouts", () => {
   assert.match(result.reason, /breakout confirmation failed/i);
 });
 
-test("Unified accepts a decisive candle with aligned medium SMC confluence", () => {
+test("Unified accepts a decisive candle without SMC inputs", () => {
   const engine = new ModeAnalysisEngine();
   engine.entryLocationAllows = () => true;
   engine.momentumConfirms = () => true;
