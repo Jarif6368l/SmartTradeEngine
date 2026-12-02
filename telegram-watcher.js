@@ -354,7 +354,6 @@ function loadBrowserEngines() {
 
   const files = [
     "engines.js",
-    "smc.js",
     "mtf.js",
     "mode-engine.js",
     "risk.js",
@@ -393,7 +392,6 @@ function loadBrowserEngines() {
 const {
   MarketStructureEngine,
   PriceActionEngine,
-  SmcIctEngine,
   MultiTimeframeEngine,
   ModeAnalysisEngine,
   RiskEngine,
@@ -1671,7 +1669,7 @@ function analyzeSupportResistancePaper(market, frames) {
       engineVersion: ENGINE_VERSION,
       dataAsOf,
       mode: "sr-paper",
-      styleLabel: "S/R Paper Test (ICT/SMC OFF)",
+      styleLabel: "S/R Paper Test",
       paperOnly: true,
       strategyFamily: "SUPPORT_RESISTANCE_ONLY",
       direction,
@@ -1695,16 +1693,15 @@ function analyzeSupportResistancePaper(market, frames) {
       conflictingEvidence: "",
       missingConfirmation: "",
       thesis: evidence,
-      note: "Paper-only Support & Resistance test. No ICT/SMC inputs, no Telegram trade alert, and no live execution."
+      note: "Paper-only Support & Resistance test; no Telegram alert or live execution."
     },
     reason: `Confirmed ${touch.timeframe} ${zoneName} rejection • RR1 ${rr1.toFixed(2)}`
   };
 }
 
 
-// Live Unified strategy is temporarily S/R-only. ICT/SMC engines are
-// deliberately not instantiated on this path; the separate paper shadow
-// record remains isolated and continues to populate its own statistics.
+// Live Unified strategy uses only the Support & Resistance analysis path.
+// The separate paper shadow record remains isolated and keeps its own statistics.
 function buildSupportResistanceLiveAnalysis(market, frames) {
   const result = analyzeSupportResistancePaper(market, frames);
   const candidate = result && result.candidate;
@@ -1712,7 +1709,7 @@ function buildSupportResistanceLiveAnalysis(market, frames) {
     return {
       mtf: { executionState: "S/R WAIT", higherTimeframeBias: "NEUTRAL", alignment: "S/R ONLY", confidence: "WAIT", bullishScore: 0, bearishScore: 0 },
       style: { bias: "NEUTRAL", decision: "WAIT", reason: result?.reason || "No confirmed S/R setup", nextCondition: "Wait for a closed 15M rejection at 1H/4H support or resistance.", plan: { status: "WAIT", reason: result?.reason || "No confirmed S/R setup" } },
-      risk: { decision: "WAIT", directionalContext: "NEUTRAL", setupQuality: 0, reason: result?.reason || "No confirmed S/R setup", qualityWarnings: ["ICT/SMC disabled; live strategy is S/R-only"], executionTimeframe: "15m" },
+      risk: { decision: "WAIT", directionalContext: "NEUTRAL", setupQuality: 0, reason: result?.reason || "No confirmed S/R setup", qualityWarnings: ["S/R-only analysis"], executionTimeframe: "15m" },
       reasoning: { finalBias: "NEUTRAL", finalState: "WAIT", confidence: "WAIT", thesis: result?.reason || "No confirmed S/R setup", supportingEvidence: "", conflictingEvidence: "", missingConfirmation: "15M support/resistance rejection" }
     };
   }
@@ -1752,7 +1749,7 @@ function analyzeMode(
 ) {
 
   // Temporary production mode: Unified live alerts use only the S/R engine.
-  // This early return guarantees no ICT/SMC or liquidity analysis is run.
+  // This early return keeps Unified live analysis on the S/R-only path.
   if (mode === "unified") {
     return buildSupportResistanceLiveAnalysis(market, frames);
   }
@@ -1792,21 +1789,12 @@ function analyzeMode(
         structure
       );
 
-  const smc =
-    new SmcIctEngine()
-      .analyze(
-        executionCandles,
-        structure
-      );
-
   const risk =
     new RiskEngine()
       .analyze(
         executionCandles,
         structure,
         priceAction,
-        smc,
-        mtf
       );
 
   risk.executionTimeframe =
@@ -1819,8 +1807,6 @@ function analyzeMode(
       .analyze(
         structure,
         priceAction,
-        smc,
-        mtf,
         risk
       );
 
@@ -2603,7 +2589,6 @@ function buildSignalWhy(analysis, frames, mode) {
     // Re-run pure engines on execution frame
     const structure = new MarketStructureEngine().analyze(execCandles);
     const priceAction = new PriceActionEngine().analyze(execCandles, structure);
-    const smc = new SmcIctEngine().analyze(execCandles, structure);
 
     const mtf = analysis.mtf || {};
     const risk = analysis.risk || {};
@@ -2630,27 +2615,6 @@ function buildSignalWhy(analysis, frames, mode) {
         resistance: round4(structure.resistance),
         recentBullScore: safe(structure.bullishRecentScore),
         recentBearScore: safe(structure.bearishRecentScore)
-      },
-
-      smc: {
-        orderBlock: safe(smc.orderBlock),
-        orderBlockQuality: safe(smc.orderBlockQuality),
-        orderBlockLow: round4(smc.orderBlockLow),
-        orderBlockHigh: round4(smc.orderBlockHigh),
-        fvg: safe(smc.fvg),
-        fvgStatus: safe(smc.fvgStatus),
-        fvgMitigationPercent: round4(smc.fvgMitigationPercent),
-        fvgLow: round4(smc.fvgLow),
-        fvgHigh: round4(smc.fvgHigh),
-        liquiditySweep: safe(smc.liquiditySweep),
-        displacement: safe(smc.displacement),
-        displacementQuality: safe(smc.displacementQuality),
-        displacementRatio: round4(smc.displacementRatio),
-        premiumDiscount: safe(smc.premiumDiscount),
-        confluenceGrade: safe(smc.confluenceGrade),
-        context: safe(smc.context),
-        bullishScore: safe(smc.bullishScore),
-        bearishScore: safe(smc.bearishScore)
       },
 
       mtf: {
