@@ -11,26 +11,13 @@ function loadBrowserClass(file, className) {
   return context.window[className];
 }
 
-test("entry location blocks longs in Premium and shorts in Discount", () => {
+test("legacy Premium/Discount location is no longer an analysis gate", () => {
   const ModeAnalysisEngine = loadBrowserClass("mode-engine.js", "ModeAnalysisEngine");
   const engine = new ModeAnalysisEngine();
-
-  const allows = (bias, premiumDiscount) => engine.entryLocationAllows({
-    bias,
-    executionFrame: { smc: { premiumDiscount } },
-    reason: "",
-    nextCondition: ""
-  });
-
-  assert.equal(allows("BULLISH", "PREMIUM"), false);
-  assert.equal(allows("BEARISH", "DISCOUNT"), false);
-  assert.equal(allows("BULLISH", "DISCOUNT"), true);
-  assert.equal(allows("BEARISH", "PREMIUM"), true);
-  assert.equal(allows("BULLISH", "EQUILIBRIUM"), true);
-  assert.equal(allows("BEARISH", "UNKNOWN"), false);
+  assert.equal(typeof engine.entryLocationAllows, "undefined");
 });
 
-test("missing liquidity sweep lowers setup quality and records a warning", () => {
+test("legacy liquidity sweep data does not affect setup quality", () => {
   const RiskEngine = loadBrowserClass("risk.js", "RiskEngine");
   const engine = new RiskEngine();
 
@@ -42,36 +29,28 @@ test("missing liquidity sweep lowers setup quality and records a warning", () =>
   const structure = { trend: "BEARISH" };
   const priceAction = { momentum: "BEARISH MOMENTUM" };
   const mtf = { confidence: "STRONG" };
-  const alignedSmc = {
-    bullishScore: 0,
-    bearishScore: 5,
-    confluenceGrade: "STRONG",
-    premiumDiscount: "PREMIUM",
-    liquiditySweep: "BUY-SIDE LIQUIDITY SWEEP"
-  };
 
-  const confirmed = { ...base };
+  const withOldSweep = { ...base };
   engine.calculateSetupQuality(
     structure,
     priceAction,
-    alignedSmc,
+    { liquiditySweep: "BUY-SIDE LIQUIDITY SWEEP" },
     mtf,
-    confirmed
+    withOldSweep
   );
 
-  const noSweep = { ...base };
+  const withoutOldSweep = { ...base };
   engine.calculateSetupQuality(
     structure,
     priceAction,
-    { ...alignedSmc, liquiditySweep: "NO CONFIRMED SWEEP" },
+    { liquiditySweep: "NO CONFIRMED SWEEP" },
     mtf,
-    noSweep
+    withoutOldSweep
   );
 
-  assert.equal(confirmed.setupQuality - noSweep.setupQuality, 12);
-  assert.ok(noSweep.qualityWarnings.includes("No confirmed liquidity sweep"));
+  assert.equal(withOldSweep.setupQuality, withoutOldSweep.setupQuality);
+  assert.equal(withoutOldSweep.qualityWarnings.includes("No confirmed liquidity sweep"), false);
 });
-
 
 test("RiskEngine explains when a nearby resistance blocks the minimum 1.5R target", () => {
   const RiskEngine = loadBrowserClass("risk.js", "RiskEngine");
