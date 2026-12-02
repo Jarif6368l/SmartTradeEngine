@@ -1959,6 +1959,18 @@ body.classList.toggle(
         "%"
       );
 
+    const paper = stats?.paperSummary || {};
+    const setPaper = (id, value) => {
+      const element = $(id);
+      if (element) element.textContent = value;
+    };
+    setPaper("srPaperTotal", paper.total || 0);
+    setPaper("srPaperActive", paper.active || 0);
+    setPaper("srPaperT1", paper.t1Touched || 0);
+    setPaper("srPaperT2", paper.t2Hit || 0);
+    setPaper("srPaperSL", paper.slHit || 0);
+    setPaper("srPaperAvgR", statNumber(paper.averageOutcomeR, "R"));
+
   }
 
 
