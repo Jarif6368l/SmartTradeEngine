@@ -1491,10 +1491,25 @@ async function fetchFrame(
     throw error;
   }
 
-  const candles =
+  const normalizedCandles =
     normalizeCandles(
       result.candles
     );
+
+  // Twelve Data timestamps identify candle OPEN times. Never analyze an
+  // unfinished 15m/1h/4h candle: intrabar values can repaint the setup.
+  const intervalMs = {
+    m15: 15 * 60 * 1000,
+    h1: 60 * 60 * 1000,
+    h4: 4 * 60 * 60 * 1000,
+    d1: 24 * 60 * 60 * 1000
+  }[key];
+  const nowMs = Date.now();
+  const candles = normalizedCandles.filter(candle => {
+    const openMs = candleTimeMs(candle);
+    return Number.isFinite(openMs) &&
+      openMs + intervalMs <= nowMs;
+  });
 
   if (
     candles.length <

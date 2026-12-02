@@ -415,6 +415,55 @@ class ModeAnalysisEngine {
       return;
     }
 
+    // Unified execution quality gates: directional alignment alone is not
+    // sufficient. Reject indecision candles, adverse rejection wicks,
+    // failed breakouts and weak/opposing SMC evidence.
+    const pa = r.m15.priceAction || {};
+    const smc = r.m15.smc || {};
+    const bullish = r.bias === "BULLISH";
+    const candleDirection = String(pa.candleDirection || "").toUpperCase();
+    const bodyPercent = Number(pa.bodyPercent);
+    const adverseWickPercent = Number(
+      bullish ? pa.upperWickPercent : pa.lowerWickPercent
+    );
+    const confluenceGrade = String(smc.confluenceGrade || "INCOMPLETE").toUpperCase();
+    const bullScore = Number(smc.bullishScore);
+    const bearScore = Number(smc.bearishScore);
+    const smcAligned = bullish
+      ? bullScore > bearScore
+      : bearScore > bullScore;
+    const breakout = String(pa.breakout || "").toUpperCase();
+
+    if (candleDirection !== r.bias) {
+      r.reason = "15m execution candle is not in the trade direction";
+      r.nextCondition = `Wait for a closed ${r.bias.toLowerCase()} 15m candle.`;
+      return;
+    }
+
+    if (!Number.isFinite(bodyPercent) || bodyPercent < 35) {
+      r.reason = "15m execution candle body is too weak";
+      r.nextCondition = "Wait for a decisive 15m candle with at least 35% body.";
+      return;
+    }
+
+    if (!Number.isFinite(adverseWickPercent) || adverseWickPercent >= 55) {
+      r.reason = "15m candle shows strong rejection against the trade direction";
+      r.nextCondition = "Wait for the opposing wick rejection to clear.";
+      return;
+    }
+
+    if (breakout.includes("TRAP") || breakout.includes("FAILED") || breakout.includes("WEAK ")) {
+      r.reason = "15m breakout confirmation failed or is weak";
+      r.nextCondition = "Wait for a clean 15m close beyond the structure level.";
+      return;
+    }
+
+    if (!["MEDIUM", "STRONG"].includes(confluenceGrade) || !smcAligned) {
+      r.reason = "15m SMC confluence is weak, incomplete or opposing";
+      r.nextCondition = "Wait for at least medium SMC confluence aligned with the 4H direction.";
+      return;
+    }
+
     r.decision = "TRADE-CANDIDATE";
     r.reason = "Unified strategy: 4H direction, 1H structure and 15m execution are aligned";
     r.nextCondition = "Use the marked execution levels and maintain risk control.";

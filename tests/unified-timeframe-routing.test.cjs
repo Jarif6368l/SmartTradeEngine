@@ -15,11 +15,26 @@ function load(path, exportName) {
 const ModeAnalysisEngine = load("public/mode-engine.js", "ModeAnalysisEngine");
 const MultiTimeframeEngine = load("public/mtf.js", "MultiTimeframeEngine");
 
-function frame(trend, momentum = trend) {
+function frame(trend, momentum = trend, overrides = {}) {
+  const bullish = trend === "BULLISH";
   return {
     structure: { trend, structure: trend, structureEvent: "NO NEW BREAK" },
-    priceAction: { momentum },
-    smc: { premiumDiscount: "EQUILIBRIUM" },
+    priceAction: {
+      momentum,
+      candleDirection: trend,
+      bodyPercent: 55,
+      upperWickPercent: bullish ? 15 : 20,
+      lowerWickPercent: bullish ? 20 : 15,
+      breakout: "NO ACTIVE BREAKOUT",
+      ...overrides.priceAction
+    },
+    smc: {
+      premiumDiscount: "EQUILIBRIUM",
+      confluenceGrade: "MEDIUM",
+      bullishScore: bullish ? 6 : 1,
+      bearishScore: bullish ? 1 : 6,
+      ...overrides.smc
+    },
     momentum,
     bullishEvidence: 5,
     bearishEvidence: 1,
@@ -112,4 +127,92 @@ test("Unified MTF blocks when 1H or 15m confirmation is missing", () => {
   r.fifteenMinute.structure = "BEARISH";
   engine.determineExecutionState(r);
   assert.equal(r.executionState, "WAIT — 15m STRUCTURE NOT BULLISH");
+});
+
+
+test("Unified blocks weak execution candles", () => {
+  const engine = new ModeAnalysisEngine();
+  engine.entryLocationAllows = () => true;
+  engine.momentumConfirms = () => true;
+  const result = {
+    daily: frame("BEARISH"),
+    h4: frame("BULLISH"),
+    h1: frame("BULLISH"),
+    m15: frame("BULLISH", "BULLISH MOMENTUM", {
+      priceAction: { bodyPercent: 20 }
+    }),
+    bias: "NEUTRAL", decision: "WAIT", reason: "", nextCondition: ""
+  };
+  engine.analyzeUnified(result);
+  assert.equal(result.decision, "WAIT");
+  assert.match(result.reason, /candle body is too weak/i);
+});
+
+test("Unified blocks strong wick rejection against the trade direction", () => {
+  const engine = new ModeAnalysisEngine();
+  engine.entryLocationAllows = () => true;
+  engine.momentumConfirms = () => true;
+  const result = {
+    daily: frame("BEARISH"),
+    h4: frame("BULLISH"),
+    h1: frame("BULLISH"),
+    m15: frame("BULLISH", "BULLISH MOMENTUM", {
+      priceAction: { upperWickPercent: 60 }
+    }),
+    bias: "NEUTRAL", decision: "WAIT", reason: "", nextCondition: ""
+  };
+  engine.analyzeUnified(result);
+  assert.equal(result.decision, "WAIT");
+  assert.match(result.reason, /strong rejection/i);
+});
+
+test("Unified blocks weak or opposing SMC confluence", () => {
+  const engine = new ModeAnalysisEngine();
+  engine.entryLocationAllows = () => true;
+  engine.momentumConfirms = () => true;
+  const result = {
+    daily: frame("BEARISH"),
+    h4: frame("BULLISH"),
+    h1: frame("BULLISH"),
+    m15: frame("BULLISH", "BULLISH MOMENTUM", {
+      smc: { confluenceGrade: "WEAK", bullishScore: 2, bearishScore: 1 }
+    }),
+    bias: "NEUTRAL", decision: "WAIT", reason: "", nextCondition: ""
+  };
+  engine.analyzeUnified(result);
+  assert.equal(result.decision, "WAIT");
+  assert.match(result.reason, /SMC confluence is weak/i);
+});
+
+test("Unified blocks failed or weak breakouts", () => {
+  const engine = new ModeAnalysisEngine();
+  engine.entryLocationAllows = () => true;
+  engine.momentumConfirms = () => true;
+  const result = {
+    daily: frame("BEARISH"),
+    h4: frame("BULLISH"),
+    h1: frame("BULLISH"),
+    m15: frame("BULLISH", "BULLISH MOMENTUM", {
+      priceAction: { breakout: "POSSIBLE BULL TRAP / FAILED UPSIDE BREAK" }
+    }),
+    bias: "NEUTRAL", decision: "WAIT", reason: "", nextCondition: ""
+  };
+  engine.analyzeUnified(result);
+  assert.equal(result.decision, "WAIT");
+  assert.match(result.reason, /breakout confirmation failed/i);
+});
+
+test("Unified accepts a decisive candle with aligned medium SMC confluence", () => {
+  const engine = new ModeAnalysisEngine();
+  engine.entryLocationAllows = () => true;
+  engine.momentumConfirms = () => true;
+  const result = {
+    daily: frame("BEARISH"),
+    h4: frame("BULLISH"),
+    h1: frame("BULLISH"),
+    m15: frame("BULLISH"),
+    bias: "NEUTRAL", decision: "WAIT", reason: "", nextCondition: ""
+  };
+  engine.analyzeUnified(result);
+  assert.equal(result.decision, "TRADE-CANDIDATE");
 });
