@@ -59,18 +59,10 @@ class ModeAnalysisEngine {
           structure
         );
 
-    const smc =
-      new SmcIctEngine()
-        .analyze(
-          candles,
-          structure
-        );
-
     return {
       candles,
       structure,
       priceAction,
-      smc
     };
   }
 
@@ -239,31 +231,6 @@ class ModeAnalysisEngine {
   }
 
   
-  entryLocationAllows(r) {
-    const location = r.executionFrame?.smc?.premiumDiscount || "UNKNOWN";
-
-    if (!["PREMIUM", "DISCOUNT", "EQUILIBRIUM"].includes(location)) {
-      r.reason = "Entry blocked: Premium/Discount range could not be validated";
-      r.nextCondition = "Wait until a valid dealing range is available.";
-      return false;
-    }
-
-    if (r.bias === "BULLISH" && location === "PREMIUM") {
-      r.reason = "Entry blocked: bullish setup is in the Premium zone";
-      r.nextCondition = "Wait for price to return to Discount or Equilibrium before considering a long.";
-      return false;
-    }
-
-    if (r.bias === "BEARISH" && location === "DISCOUNT") {
-      r.reason = "Entry blocked: bearish setup is in the Discount zone";
-      r.nextCondition = "Wait for price to return to Premium or Equilibrium before considering a short.";
-      return false;
-    }
-
-    return true;
-  }
-
-
   analyzeScalping(r) {
 
     r.executionFrame =
@@ -290,10 +257,6 @@ class ModeAnalysisEngine {
 
     r.bias =
       h1.trend;
-
-    if (!this.entryLocationAllows(r)) {
-      return;
-    }
 
     /*
      * Show the nearest execution failure first.
@@ -360,11 +323,6 @@ class ModeAnalysisEngine {
       return;
     }
     
-    if (r.m15.smc.confluenceGrade === "WEAK" || r.m15.smc.confluenceGrade === "INCOMPLETE") {
-      r.reason = "STRICT FILTER: SMC confluence is too weak for scalping";
-      r.nextCondition = "Wait for a stronger SMC setup.";
-      return;
-    }
     // ===============================
 
     r.decision = "TRADE-CANDIDATE";
@@ -415,23 +373,12 @@ class ModeAnalysisEngine {
       return;
     }
 
-    // Unified execution quality gates: directional alignment alone is not
-    // sufficient. Reject indecision candles, adverse rejection wicks,
-    // failed breakouts and weak/opposing SMC evidence.
-    const pa = r.m15.priceAction || {};
-    const smc = r.m15.smc || {};
     const bullish = r.bias === "BULLISH";
     const candleDirection = String(pa.candleDirection || "").toUpperCase();
     const bodyPercent = Number(pa.bodyPercent);
     const adverseWickPercent = Number(
       bullish ? pa.upperWickPercent : pa.lowerWickPercent
     );
-    const confluenceGrade = String(smc.confluenceGrade || "INCOMPLETE").toUpperCase();
-    const bullScore = Number(smc.bullishScore);
-    const bearScore = Number(smc.bearishScore);
-    const smcAligned = bullish
-      ? bullScore > bearScore
-      : bearScore > bullScore;
     const breakout = String(pa.breakout || "").toUpperCase();
 
     if (candleDirection !== r.bias) {
@@ -455,12 +402,6 @@ class ModeAnalysisEngine {
     if (breakout.includes("TRAP") || breakout.includes("FAILED") || breakout.includes("WEAK ")) {
       r.reason = "15m breakout confirmation failed or is weak";
       r.nextCondition = "Wait for a clean 15m close beyond the structure level.";
-      return;
-    }
-
-    if (!["MEDIUM", "STRONG"].includes(confluenceGrade) || !smcAligned) {
-      r.reason = "15m SMC confluence is weak, incomplete or opposing";
-      r.nextCondition = "Wait for at least medium SMC confluence aligned with the 4H direction.";
       return;
     }
 
