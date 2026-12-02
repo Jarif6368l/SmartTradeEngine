@@ -1647,8 +1647,13 @@ function analyzeSupportResistancePaper(market, frames) {
   const rr2 = Math.abs(target2 - entryReference) / risk;
   if (rr1 < 1.5 || rr2 <= rr1) return { candidate: null, reason: "Risk/reward validation failed" };
 
-  const bothTimeframesNear = supports.some(s => Math.abs(s.level - touch.level) <= tolerance) &&
-    resistances.length >= 0 && [h4.support, h1.support].some(v => Number.isFinite(Number(v)) && Math.abs(Number(v) - touch.level) <= tolerance);
+  const higherLevel = bullish ? h4.support : h4.resistance;
+  const contextLevel = bullish ? h1.support : h1.resistance;
+  const bothTimeframesNear =
+    Number.isFinite(Number(higherLevel)) &&
+    Number.isFinite(Number(contextLevel)) &&
+    Math.abs(Number(higherLevel) - touch.level) <= tolerance &&
+    Math.abs(Number(contextLevel) - touch.level) <= tolerance;
   const wickScore = Math.min(25, Math.round((bullish ? lowerWickPct : upperWickPct) * 0.35));
   const score = Math.min(95, (touch.timeframe === "4H" ? 45 : 35) + wickScore + (bothTimeframesNear ? 15 : 0) + (body / range >= 0.4 ? 10 : 0));
   const candleMs = candleTimeMs(last);
