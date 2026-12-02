@@ -373,6 +373,7 @@ class ModeAnalysisEngine {
       return;
     }
 
+    const pa = r.m15.priceAction || {};
     const bullish = r.bias === "BULLISH";
     const candleDirection = String(pa.candleDirection || "").toUpperCase();
     const bodyPercent = Number(pa.bodyPercent);
