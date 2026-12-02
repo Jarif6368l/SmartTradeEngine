@@ -1852,14 +1852,41 @@ async function analyze() {
       );
     }
 
-    const response =
-      await fetch(
+    // Do not leave the Analysis button disabled if the market-data
+    // endpoint or mobile connection stops responding.
+    const analysisController = new AbortController();
+    const analysisTimeout = setTimeout(
+      () => analysisController.abort(),
+      35000
+    );
+
+    let response;
+    let data;
+
+    try {
+      response = await fetch(
         "/api/mtf?" +
-        params.toString()
+        params.toString(),
+        { signal: analysisController.signal }
       );
 
-    const data =
-      await response.json();
+      data = await response.json();
+    } catch (requestError) {
+      if (requestError && requestError.name === "AbortError") {
+        throw new Error("Market data request timed out after 35 seconds. Check connection and retry.");
+      }
+      throw new Error(
+        requestError && requestError.message
+          ? requestError.message
+          : "Market data request failed. Check connection and retry."
+      );
+    } finally {
+      clearTimeout(analysisTimeout);
+    }
+
+    if (!response.ok && data && !data.error) {
+      throw new Error("Market data server error (" + response.status + ")");
+    }
 
     if (!data.ok) {
 
