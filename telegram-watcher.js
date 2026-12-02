@@ -1658,7 +1658,7 @@ function analyzeSupportResistancePaper(market, frames) {
   const dataAsOf = Number.isFinite(candleMs) ? new Date(candleMs).toISOString() : new Date().toISOString();
   const direction = bullish ? "BULLISH" : "BEARISH";
   const zoneName = bullish ? "SUPPORT" : "RESISTANCE";
-  const evidence = `S/R-only paper setup: ${touch.timeframe} ${zoneName} ${touch.level}; 15M rejection wick ${(bullish ? lowerWickPct : upperWickPct).toFixed(1)}%; ICT/SMC not used.`;
+  const evidence = `S/R-only paper setup: ${touch.timeframe} ${zoneName} ${touch.level}; 15M rejection wick ${(bullish ? lowerWickPct : upperWickPct).toFixed(1)}%; `;
 
   return {
     candidate: {
@@ -1730,7 +1730,7 @@ function buildSupportResistanceLiveAnalysis(market, frames) {
     setupQuality: candidate.setupQuality,
     volatility: candidate.volatility,
     reason: candidate.riskReason,
-    qualityWarnings: ["ICT/SMC disabled; live strategy is S/R-only"],
+    qualityWarnings: ["S/R-only analysis"],
     executionTimeframe: "15m"
   };
   return {
