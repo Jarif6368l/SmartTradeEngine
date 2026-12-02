@@ -934,43 +934,6 @@ class RiskEngine {
       score += 10;
     }
 
-    const smcAligned =
-      (
-        bullish &&
-        smc.bullishScore >
-          smc.bearishScore
-      ) ||
-      (
-        bearish &&
-        smc.bearishScore >
-          smc.bullishScore
-      );
-
-    if (
-      smcAligned &&
-      smc.confluenceGrade ===
-        "STRONG"
-    ) {
-
-      score += 20;
-
-    } else if (
-      smcAligned &&
-      smc.confluenceGrade ===
-        "MEDIUM"
-    ) {
-
-      score += 12;
-
-    } else if (
-      smcAligned &&
-      smc.confluenceGrade ===
-        "WEAK"
-    ) {
-
-      score += 5;
-    }
-
     if (
       Number.isFinite(
         r.riskReward
@@ -1000,24 +963,6 @@ class RiskEngine {
 
       score -= 10;
       qualityWarnings.push("High volatility");
-    }
-
-    const location = smc.premiumDiscount || "UNKNOWN";
-    if (
-      (bullish && location === "PREMIUM") ||
-      (bearish && location === "DISCOUNT")
-    ) {
-      score -= 15;
-      qualityWarnings.push(
-        bullish
-          ? "Bullish entry is in Premium"
-          : "Bearish entry is in Discount"
-      );
-    }
-
-    if (smc.liquiditySweep === "NO CONFIRMED SWEEP") {
-      score -= 12;
-      qualityWarnings.push("No confirmed liquidity sweep");
     }
 
     r.qualityWarnings = qualityWarnings;
