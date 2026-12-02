@@ -1535,12 +1535,13 @@ async function getFrames(
 
   const frames = {};
 
+  // Unified S/R analysis only consumes 15M, 1H and 4H candles.
+  // Do not spend a Twelve Data credit fetching the unused daily frame.
   for (
     const key of [
       "m15",
       "h1",
-      "h4",
-      "d1"
+      "h4"
     ]
   ) {
 
@@ -5681,9 +5682,6 @@ const recoveryCounts = (results) => {
               x => candleTimeMs(x) <= pt.candleMs
             ),
             h4: frames.h4.filter(
-              x => candleTimeMs(x) <= pt.candleMs
-            ),
-            d1: frames.d1.filter(
               x => candleTimeMs(x) <= pt.candleMs
             )
           };
