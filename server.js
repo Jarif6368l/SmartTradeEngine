@@ -6373,6 +6373,29 @@ async function fetchCoinGeckoAssetSnapshot(
 
     return value;
 
+  } catch (error) {
+
+    const staleAge = cached
+      ? Date.now() - cached.time
+      : Infinity;
+
+    // CoinGecko public API can rate-limit bursts. Reuse a recent
+    // successful snapshot for up to six hours; never fabricate data.
+    if (cached && staleAge <= 6 * 60 * 60 * 1000) {
+      console.warn(
+        "[Crypto Fundamentals] CoinGecko asset request failed; using stale cache:",
+        error.message
+      );
+      return {
+        ...cached.value,
+        sourceState: "STALE CACHE",
+        stale: true,
+        staleAgeMs: staleAge
+      };
+    }
+
+    throw error;
+
   } finally {
 
     clearTimeout(
@@ -6500,6 +6523,29 @@ async function fetchCoinGeckoGlobalSnapshot() {
 
 
     return value;
+
+  } catch (error) {
+
+    const staleAge = cached
+      ? Date.now() - cached.time
+      : Infinity;
+
+    // CoinGecko public API can rate-limit bursts. Reuse a recent
+    // successful snapshot for up to six hours; never fabricate data.
+    if (cached && staleAge <= 6 * 60 * 60 * 1000) {
+      console.warn(
+        "[Crypto Fundamentals] CoinGecko global request failed; using stale cache:",
+        error.message
+      );
+      return {
+        ...cached.value,
+        sourceState: "STALE CACHE",
+        stale: true,
+        staleAgeMs: staleAge
+      };
+    }
+
+    throw error;
 
   } finally {
 
