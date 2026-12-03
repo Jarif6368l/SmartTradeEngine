@@ -1571,3 +1571,65 @@ button:active {
     border-radius: 13px !important;
   }
 }
+
+
+/* SCC DEMO WORKSPACE — visual-only; no trading logic */
+.scc-demo-card {
+  margin-top: 16px;
+  border-color: rgba(76, 132, 255, 0.38);
+  background: linear-gradient(145deg, #10223a, #0b1727 72%);
+}
+.scc-demo-topline {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.scc-demo-title {
+  margin: 7px 0 0;
+  color: #eef5ff;
+  font-size: 21px;
+  letter-spacing: 0.1px;
+}
+.scc-demo-tag {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  border-radius: 999px;
+  color: #9cc4ff;
+  background: rgba(37, 99, 235, 0.14);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.8px;
+}
+.scc-demo-description {
+  margin: 13px 0;
+  color: #c4d2e5;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.scc-demo-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #a8bad1;
+  font-size: 12px;
+  font-weight: 750;
+}
+.scc-demo-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #eab308;
+  box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.12);
+}
+.scc-demo-placeholder {
+  margin-top: 13px;
+  padding: 12px 13px;
+  border: 1px dashed rgba(117, 151, 196, 0.38);
+  border-radius: 12px;
+  color: #91a7c3;
+  background: rgba(4, 14, 27, 0.42);
+  font-size: 12px;
+  line-height: 1.55;
+}
