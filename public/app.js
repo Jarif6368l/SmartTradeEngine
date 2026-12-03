@@ -1279,8 +1279,12 @@ function renderWhySignal(analysis, frames, mode, symbol) {
     if (!Array.isArray(execCandles) || execCandles.length < 20) {
       why = { version: 1, error: "insufficient_execution_candles" };
     } else {
-      const structure = new MarketStructureEngine().analyze(execCandles);
-      const priceAction = new PriceActionEngine().analyze(execCandles, structure);
+      const structure =
+        analysis.executionStructure ||
+        new MarketStructureEngine().analyze(execCandles);
+      const priceAction =
+        analysis.executionPriceAction ||
+        new PriceActionEngine().analyze(execCandles, structure);
       const mtf = analysis.mtf || {};
       const risk = analysis.risk || {};
       const style = analysis.style || {};
@@ -4546,111 +4550,30 @@ async function analyze() {
         ? $("tradingStyle").value
         : "unified";
 
-    const mtfEngine =
-      new MultiTimeframeEngine();
-
-    const mtf =
-      mtfEngine.analyze(
-        d1,
-        h4,
-        h1,
-        m15,
-        selectedStyle
-      );
-
-    const styleEngine =
-      new ModeAnalysisEngine();
-
-    const styleAnalysis =
-      styleEngine.analyze(
-        {
-          d1,
-          h4,
-          h1,
-          m15
-        },
-        selectedStyle
-      );
-
-    if (
-      candles.length <
-      10
-    ) {
-      throw new Error(
-        "Not enough valid candles"
-      );
+    if (candles.length < 10) {
+      throw new Error("Not enough valid candles");
     }
 
-    const structureEngine =
-      new MarketStructureEngine();
+    // One central decision authority: SCC orchestrates all existing
+    // analysis modules without changing their current calculations/rules.
+    const scc = new SCCEngine().analyze({
+      frames: { d1, h4, h1, m15 },
+      selectedStyle,
+      selectedCandles: candles
+    });
 
-    const structure =
-      structureEngine.analyze(
-        candles
-      );
-
-    const priceActionEngine =
-      new PriceActionEngine();
-
-    const priceAction =
-      priceActionEngine.analyze(
-        candles,
-        structure
-      );
-
-    const executionCandles =
-      selectedStyle === "swing"
-        ? h1
-        : m15;
-
-    const executionTimeframe =
-      selectedStyle === "swing"
-        ? "1H"
-        : "15m";
-
-    const executionStructureEngine =
-      new MarketStructureEngine();
-
-    const executionStructure =
-      executionStructureEngine.analyze(
-        executionCandles
-      );
-
-    const executionPriceEngine =
-      new PriceActionEngine();
-
-    const executionPriceAction =
-      executionPriceEngine.analyze(
-        executionCandles,
-        executionStructure
-      );
-
-    const riskEngine =
-      new RiskEngine();
-
-    const risk =
-      riskEngine.analyze(
-        executionCandles,
-        executionStructure,
-        executionPriceAction,
-        null,
-        mtf
-      );
-
-    risk.executionTimeframe =
-      executionTimeframe;
-
-    const reasoningEngine =
-      new ReasoningEngine();
-
-    const reasoning =
-      reasoningEngine.analyze(
-        executionStructure,
-        executionPriceAction,
-        null,
-        mtf,
-        risk
-      );
+    const {
+      mtf,
+      styleAnalysis,
+      structure,
+      priceAction,
+      executionCandles,
+      executionTimeframe,
+      executionStructure,
+      executionPriceAction,
+      risk,
+      reasoning
+    } = scc;
 
     $("marketHeader")
       .textContent =
@@ -4750,7 +4673,9 @@ async function analyze() {
         mtf: mtf,
         risk: risk,
         style: styleAnalysis,
-        reasoning: reasoning
+        reasoning: reasoning,
+        executionStructure: executionStructure,
+        executionPriceAction: executionPriceAction
       },
       {
         m15: m15,
