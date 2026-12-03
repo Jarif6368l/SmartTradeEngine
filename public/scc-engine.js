@@ -14,7 +14,7 @@ class SCCEngine {
 
     const { d1, h4, h1, m15 } = frames;
     for (const [name, candles] of Object.entries({ d1, h4, h1, m15 })) {
-      if (!Array.isArray(candles) || candles.length < 10) {
+      if (!Array.isArray(candles)) {
         throw new Error("SCC: insufficient " + name + " timeframe candles");
       }
     }
